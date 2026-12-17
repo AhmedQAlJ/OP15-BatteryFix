@@ -1,5 +1,8 @@
 # Changelog
 
+## v3.0.1
+- Default config now lists the alert options explicitly (ALERT, ALERT_MAH)
+
 ## v3.0
 - Community lists shipped in `module/defaults/` (protected apps, suggested heavy apps) that update with the module; user lists (Keep / Restrict buttons) stay personal and are never overwritten
 - Drain alerts: per-app screen-off drain measured every 30 min, alerts shown in the settings page and posted as a notification (best effort)
