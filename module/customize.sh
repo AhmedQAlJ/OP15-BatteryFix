@@ -1,7 +1,7 @@
 #!/system/bin/sh
 CFGDIR=/data/adb/op15_battery_fix
 OLD=/data/adb/modules/op15_battery_fix
-ui_print "- OP15 Battery Drain Fix v2.2"
+ui_print "- OP15 Battery Drain Fix"
 mkdir -p $CFGDIR
 for f in config.conf whitelist.txt apps.txt; do
   if [ -f "$CFGDIR/$f" ]; then
@@ -12,5 +12,8 @@ for f in config.conf whitelist.txt apps.txt; do
     cp "$MODPATH/$f" "$CFGDIR/$f"; ui_print "- Created default $f"
   fi
 done
-ui_print "- Settings live in $CFGDIR (survive updates)"
-ui_print "- Just install the new zip over the old one, then reboot"
+# make sure new options exist in an older config
+grep -q '^WATCHDOG=' $CFGDIR/config.conf || printf 'WATCHDOG=1\nWATCHDOG_MIN=15\n' >> $CFGDIR/config.conf
+ui_print "- Settings: open the module's settings page in KernelSU"
+ui_print "- Files: $CFGDIR (survive updates)"
+ui_print "- Reboot to apply"

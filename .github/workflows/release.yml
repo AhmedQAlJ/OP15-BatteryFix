@@ -1,13 +1,9 @@
 name: Release
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['module/**', 'build.sh']
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version tag to release (e.g. v2.3)'
-        required: true
-        default: 'v2.3'
 permissions:
   contents: write
 jobs:
@@ -18,18 +14,33 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Build zip
+      - name: Read version
         run: |
-          VERSION="${{ github.event.inputs.version || github.ref_name }}"
+          VERSION=$(grep '^version=' module/module.prop | cut -d= -f2)
           CODE=$(( $(git rev-list --count HEAD) + 100 ))
-          REPO=${GITHUB_REPOSITORY} sh build.sh "$VERSION" "$CODE"
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "CODE=$CODE" >> $GITHUB_ENV
-      - name: Create release
+      - name: Skip if released
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$VERSION" dist/*.zip --target main --title "$VERSION" --notes-file CHANGELOG.md
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists - bump version in module/module.prop to publish a new one"
+            echo "SKIP=1" >> $GITHUB_ENV
+          fi
+      - name: Build zip
+        if: env.SKIP != '1'
+        run: REPO=${GITHUB_REPOSITORY} sh build.sh "$VERSION" "$CODE"
+      - name: Create release
+        if: env.SKIP != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || cp CHANGELOG.md notes.md
+          gh release create "$VERSION" dist/*.zip --target main --title "$VERSION" --notes-file notes.md
       - name: Update update.json
+        if: env.SKIP != '1'
         run: |
           cat > update.json <<EOF
           {
@@ -44,4 +55,5 @@ jobs:
           git config user.email "actions@github.com"
           git add update.json
           git commit -m "Update update.json for $VERSION" || true
+          git pull --rebase origin main
           git push origin HEAD:main

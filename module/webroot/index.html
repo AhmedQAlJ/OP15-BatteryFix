@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OP15 Battery Fix</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --fg:#14171a; --mut:#6b7280; --acc:#2563eb; --bd:#e5e7eb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --fg:#e8eaed; --mut:#9aa0a6; --acc:#6ea0ff; --bd:#2a2e36; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:15px; margin:0 0 8px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; }
+  .mut { color:var(--mut); font-size:13px; }
+  select, input[type=number], textarea { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--bd); border-radius:10px; padding:8px; font:inherit; }
+  textarea { min-height:120px; font-family:ui-monospace,monospace; font-size:13px; }
+  input[type=checkbox] { width:22px; height:22px; accent-color:var(--acc); }
+  button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:10px 14px; font:inherit; font-weight:600; margin:4px 6px 0 0; }
+  button.sec { background:transparent; color:var(--acc); border:1px solid var(--acc); }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:var(--bg); padding:10px; border-radius:10px; max-height:300px; overflow:auto; }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<h1>OP15 Battery Fix</h1>
+
+<div class="card">
+  <h2>Profile</h2>
+  <select id="PROFILE">
+    <option value="1">1 - Mild (no notification delay)</option>
+    <option value="2">2 - Balanced (recommended)</option>
+    <option value="3">3 - Aggressive (best battery)</option>
+  </select>
+</div>
+
+<div class="card">
+  <h2>Features</h2>
+  <div class="row"><span>Auto-limit third-party apps</span><input type="checkbox" id="AUTO_LIMIT_APPS"></div>
+  <div class="row"><span>Wakelock watchdog<br><span class="mut">Stops apps holding a job wakelock too long</span></span><input type="checkbox" id="WATCHDOG"></div>
+  <div class="row"><span>Watchdog threshold (minutes)</span><input type="number" id="WATCHDOG_MIN" min="3" max="120" style="width:90px"></div>
+  <div class="row"><span>Disable Google analytics components</span><input type="checkbox" id="GMS_CLEANUP"></div>
+  <div class="row"><span>Disable ColorOS telemetry apps</span><input type="checkbox" id="OPLUS_TELEMETRY"></div>
+  <div class="row"><span>Cached app freezer</span><input type="checkbox" id="FREEZER"></div>
+  <div class="row"><span>Silence kernel logging</span><input type="checkbox" id="KERNEL_QUIET"></div>
+</div>
+
+<div class="card">
+  <h2>Never limit (whitelist)</h2>
+  <div class="mut">One package per line. Messengers, banking, alarms.</div>
+  <textarea id="whitelist"></textarea>
+</div>
+
+<div class="card">
+  <h2>Hard-restrict these apps</h2>
+  <div class="mut">One package per line. Notifications may be delayed.</div>
+  <textarea id="apps"></textarea>
+</div>
+
+<div class="card">
+  <button id="save">Save</button>
+  <button id="apply" class="sec">Save &amp; apply now</button>
+  <button id="report" class="sec">Drain report</button>
+  <button id="log" class="sec">Show log</button>
+  <pre id="out" hidden></pre>
+</div>
+<div id="toast"></div>
+
+<script>
+const DIR = '/data/adb/op15_battery_fix';
+const MOD = '/data/adb/modules/op15_battery_fix';
+const KEYS = ['PROFILE','AUTO_LIMIT_APPS','WATCHDOG','WATCHDOG_MIN','GMS_CLEANUP','OPLUS_TELEMETRY','FREEZER','KERNEL_QUIET'];
+const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'1', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
+let cfg = {};
+
+function sh(cmd) {
+  return new Promise(resolve => {
+    const cb = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    window[cb] = (code, out, err) => { delete window[cb]; resolve({ code, out: out || '', err: err || '' }); };
+    try { ksu.exec(cmd, '{}', cb); } catch (e) { delete window[cb]; resolve({ code: -1, out: '', err: 'Open this page from KernelSU: ' + e }); }
+  });
+}
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.className = 'on'; setTimeout(() => t.className = '', 2200); };
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const writeFile = (path, text) => sh(`echo '${b64(text)}' | base64 -d > ${path}`);
+
+function parseConf(text) {
+  const o = {};
+  text.split('\n').forEach(l => { const m = l.match(/^\s*([A-Z_]+)=(.*)$/); if (m) o[m[1]] = m[2].trim(); });
+  return o;
+}
+function confText() {
+  return '# OP15 Battery Fix config (written by settings page)\n' +
+    Object.keys(cfg).map(k => `${k}=${cfg[k]}`).join('\n') + '\n';
+}
+
+async function load() {
+  const r = await sh(`cat ${DIR}/config.conf`);
+  cfg = Object.assign({}, DEFAULTS, parseConf(r.out));
+  KEYS.forEach(k => {
+    const el = document.getElementById(k);
+    if (el.type === 'checkbox') el.checked = cfg[k] === '1'; else el.value = cfg[k];
+  });
+  document.getElementById('whitelist').value = (await sh(`cat ${DIR}/whitelist.txt`)).out;
+  document.getElementById('apps').value = (await sh(`cat ${DIR}/apps.txt`)).out;
+}
+
+async function save() {
+  KEYS.forEach(k => {
+    const el = document.getElementById(k);
+    cfg[k] = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
+  });
+  await writeFile(`${DIR}/config.conf`, confText());
+  await writeFile(`${DIR}/whitelist.txt`, document.getElementById('whitelist').value + '\n');
+  await writeFile(`${DIR}/apps.txt`, document.getElementById('apps').value + '\n');
+  toast('Saved');
+}
+function show(text) { const o = document.getElementById('out'); o.hidden = false; o.textContent = text; }
+
+document.getElementById('save').onclick = save;
+document.getElementById('apply').onclick = async () => {
+  await save(); toast('Applying...');
+  await sh(`sh ${MOD}/apply.sh full`); toast('Applied');
+};
+document.getElementById('report').onclick = async () => { show('Loading...'); show((await sh(`sh ${MOD}/action.sh`)).out); };
+document.getElementById('log').onclick = async () => show((await sh('tail -n 40 /data/local/tmp/op15_battery_fix.log')).out || '(empty)');
+load();
+</script>
+</body>
+</html>

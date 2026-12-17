@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.4
+- Settings page inside KernelSU (profile, toggles, whitelist, restricted apps, drain report, log)
+- Wakelock watchdog: stops and restricts apps holding a job wakelock for 15+ minutes (checks every 5 min)
+- Refactor into apply.sh; app limits re-applied every 30 min
+- Releases now publish automatically when module/ changes on main
+
 ## v2.3
 - First GitHub release: in-app update button via updateJson
 

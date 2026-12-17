@@ -12,14 +12,18 @@ Updates: the module checks `update.json` automatically, so use the update button
 - `whitelist.txt` - apps never limited (messengers etc.)
 - `apps.txt` - apps hard-restricted
 
+## Settings page
+In KernelSU open the module and tap the settings (WebUI) button: change profile, toggles, whitelist and restricted apps, run a drain report, view the log.
+
+## Wakelock watchdog
+Every 5 minutes the module checks for apps that hold a job wakelock longer than `WATCHDOG_MIN` minutes (default 15). Such apps are force-stopped and background-restricted (whitelisted apps are skipped).
+
 ## Find the drainers
 Tap the Action button on the module in KernelSU: shows top apps and wakelocks.
 
 ## Release
-```
-git tag v2.3 && git push origin v2.3
-```
-GitHub Actions builds the zip, creates the release and updates `update.json`.
+Edit files under `module/`, bump `version=` in `module/module.prop`, add a section to `CHANGELOG.md`, push to `main`.
+GitHub Actions builds the zip, creates the release and updates `update.json` automatically.
 
 ## Disclaimer
 Untested on every device. Use at your own risk; removing the module restores settings.

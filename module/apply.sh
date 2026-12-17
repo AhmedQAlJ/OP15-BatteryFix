@@ -1,0 +1,127 @@
+#!/system/bin/sh
+# Usage: apply.sh [full|limits|watchdog]
+MODDIR=${0%/*}
+CFGDIR=/data/adb/op15_battery_fix
+LOG=/data/local/tmp/op15_battery_fix.log
+MODE=${1:-full}
+log() { echo "[$(date +%H:%M:%S)] $*" >> $LOG; }
+
+PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=1; KERNEL_QUIET=1
+WATCHDOG=1; WATCHDOG_MIN=15
+. $CFGDIR/config.conf
+
+clean() { grep -v '^[[:space:]]*#' "$1" 2>/dev/null | grep -v '^[[:space:]]*$' | tr -d '\r'; }
+PROT=/data/local/tmp/op15_protected.txt
+
+build_protected() {
+  {
+    clean $CFGDIR/whitelist.txt
+    for r in SMS DIALER HOME ASSISTANT; do
+      cmd role get-role-holders --user 0 android.app.role.$r 2>/dev/null
+    done
+    settings get secure default_input_method 2>/dev/null | cut -d/ -f1
+  } | tr -d '\r' | sort -u > $PROT
+}
+
+full_setup() {
+  if [ "$KERNEL_QUIET" = "1" ]; then
+    echo "0 0 0 0" > /proc/sys/kernel/printk 2>/dev/null
+    for t in /sys/kernel/tracing/tracing_on /sys/kernel/debug/tracing/tracing_on; do
+      [ -w $t ] && echo 0 > $t
+    done
+    for f in /sys/module/*/parameters/debug_mask; do [ -w "$f" ] && echo 0 > "$f" 2>/dev/null; done
+    log "kernel quiet"
+  fi
+
+  settings put global wifi_scan_always_enabled 0
+  settings put global ble_scan_always_enabled 0
+  settings put global app_standby_enabled 1
+  settings put global adaptive_battery_management_enabled 1
+  settings put global network_recommendations_enabled 0
+  settings put global wifi_networks_available_notification_on 0
+
+  cmd deviceidle enable deep >> $LOG 2>&1
+  cmd deviceidle enable light >> $LOG 2>&1
+  case $PROFILE in
+    1) settings delete global device_idle_constants ;;
+    2) settings put global device_idle_constants "inactive_to=120000,sensing_to=0,locating_to=0,motion_inactive_to=120000,idle_after_inactive_to=0,light_after_inactive_to=60000" ;;
+    3) settings put global device_idle_constants "inactive_to=30000,sensing_to=0,locating_to=0,motion_inactive_to=30000,idle_after_inactive_to=0,light_after_inactive_to=15000,idle_pending_to=30000,max_idle_pending_to=60000" ;;
+  esac
+
+  if [ "$FREEZER" = "1" ]; then
+    settings put global cached_apps_freezer enabled
+    device_config put activity_manager_native_boot use_freezer true 2>/dev/null
+  fi
+
+  if [ "$GMS_CLEANUP" = "1" ]; then
+    G=com.google.android.gms
+    for c in analytics.AnalyticsReceiver analytics.AnalyticsService analytics.AnalyticsJobService \
+      analytics.CampaignTrackingReceiver analytics.CampaignTrackingService \
+      measurement.PackageMeasurementReceiver measurement.PackageMeasurementTaskService \
+      ads.identifier.service.AdvertisingIdService ads.AdRequestBrokerService \
+      ads.social.GcmSchedulerWakeupService common.stats.StatsUploadService \
+      common.stats.net.contest.PollingService feedback.FeedbackAsyncService \
+      feedback.LegacyBugReportService clearcut.uploader.UploadTaskService \
+      mdm.receivers.MdmDeviceAdminReceiver
+    do pm disable "$G/com.google.android.gms.$c" >/dev/null 2>&1; done
+    log "gms components disabled"
+  fi
+
+  if [ "$OPLUS_TELEMETRY" = "1" ]; then
+    for p in com.oplus.statistics.rom com.coloros.activation com.oplus.logkit com.oplus.dmp com.oplus.crashbox; do
+      pm path "$p" >/dev/null 2>&1 && pm disable-user --user 0 "$p" >/dev/null 2>&1 && log "disabled $p"
+    done
+  fi
+}
+
+apply_limits() {
+  build_protected
+  if [ "$AUTO_LIMIT_APPS" = "1" ] && [ "$PROFILE" != "1" ]; then
+    BUCKET=rare; [ "$PROFILE" = "3" ] && BUCKET=restricted
+    for pkg in $(pm list packages -3 | cut -d: -f2 | tr -d '\r'); do
+      grep -qx "$pkg" $PROT && continue
+      am set-standby-bucket "$pkg" $BUCKET >/dev/null 2>&1
+    done
+    log "auto-limited 3rd-party apps -> $BUCKET"
+  fi
+  for pkg in $(clean $CFGDIR/apps.txt); do
+    pm path "$pkg" >/dev/null 2>&1 || continue
+    cmd appops set "$pkg" RUN_IN_BACKGROUND ignore
+    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore
+    cmd appops set "$pkg" WAKE_LOCK ignore
+    am set-standby-bucket "$pkg" restricted
+  done
+}
+
+# "1h2m" / "2m" -> minutes
+mins_from() {
+  s=$1; h=0; m=0
+  case $s in *h*) h=${s%%h*}; s=${s#*h};; esac
+  case $s in *m*) m=${s%%m*};; esac
+  echo $(( ${h:-0} * 60 + ${m:-0} ))
+}
+
+# Finds apps whose job wakelocks have been held longer than WATCHDOG_MIN minutes.
+watchdog() {
+  [ "$WATCHDOG" = "1" ] || return 0
+  [ -f $PROT ] || build_protected
+  dumpsys power 2>/dev/null | grep PARTIAL_WAKE_LOCK | grep '\*job\*' | while read -r line; do
+    pkg=$(echo "$line" | sed -n 's#.*\*job\*[^/]*/\([A-Za-z0-9_.]*\)/.*#\1#p')
+    tok=$(echo "$line" | grep -oE 'ACQ=-?[0-9]*h?[0-9]*m' | head -1)
+    [ -n "$pkg" ] && [ -n "$tok" ] || continue
+    tok=${tok#ACQ=}; tok=${tok#-}
+    [ "$(mins_from "$tok")" -ge "${WATCHDOG_MIN:-15}" ] && echo "$pkg"
+  done | sort -u | while read -r pkg; do
+    grep -qx "$pkg" $PROT && { log "watchdog: $pkg holds wakelock but is whitelisted"; continue; }
+    cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore
+    am set-standby-bucket "$pkg" restricted
+    am force-stop "$pkg"
+    log "watchdog: stopped+restricted $pkg (wakelock > ${WATCHDOG_MIN:-15}m)"
+  done
+}
+
+case $MODE in
+  full)     full_setup; apply_limits; dumpsys batterystats --reset >/dev/null 2>&1; log "full apply done (profile=$PROFILE)";;
+  limits)   apply_limits;;
+  watchdog) watchdog;;
+esac
