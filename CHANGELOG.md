@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.8
+- Settings page: app icons and names (ksu://icon) in a new Apps manager with search; Keep / Restrict toggles per app; auto-protected apps are tagged
+- Top drainers list now shows icons and names too
+- Text lists remain available under Advanced
+
 ## v2.7
 - Fix: wakelock watchdog could not identify apps using WorkManager-style tags and misread millisecond durations (e.g. 404ms) as minutes. Now reads the app uid from the WorkSource chain and ignores the ms part
 - Drain report shows held time per app correctly

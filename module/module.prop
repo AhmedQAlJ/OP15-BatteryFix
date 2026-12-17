@@ -1,6 +1,6 @@
 id=op15_battery_fix
 name=OP15 Battery Drain Fix
-version=v2.7
-versionCode=107
+version=v2.8
+versionCode=108
 author=Claude
 description=Battery drain fix for OnePlus 15 (ColorOS 17): auto app limits, wakelock watchdog, GMS/telemetry cleanup, Doze tuning, settings page. Updates via GitHub.

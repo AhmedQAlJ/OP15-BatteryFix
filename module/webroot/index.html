@@ -20,6 +20,17 @@
   button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:10px 14px; font:inherit; font-weight:600; margin:4px 6px 0 0; }
   button.sec { background:transparent; color:var(--acc); border:1px solid var(--acc); }
   pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:var(--bg); padding:10px; border-radius:10px; max-height:300px; overflow:auto; }
+  .app { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--bd); }
+  .app img, .ph { width:40px; height:40px; border-radius:10px; flex:none; background:var(--bg); }
+  .ph { display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--mut); }
+  .app .nm { flex:1; min-width:0; }
+  .app .nm b { display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .app .nm span { display:block; font-size:11px; color:var(--mut); word-break:break-all; }
+  .tag { font-size:11px; border-radius:8px; padding:1px 6px; margin-left:4px; background:var(--bd); font-weight:400; }
+  button.sm { padding:6px 10px; font-size:13px; margin:0 0 0 4px; }
+  button.on { background:var(--acc); color:#fff; border:1px solid var(--acc); }
+  input[type=search] { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--bd); border-radius:10px; padding:8px; font:inherit; margin:8px 0; }
+  details summary { cursor:pointer; font-weight:600; }
   #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; }
   #toast.on { opacity:1; }
 </style>
@@ -55,15 +66,16 @@
 </div>
 
 <div class="card">
-  <h2>Never limit (whitelist)</h2>
-  <div class="mut">One package per line. Messengers, banking, alarms.</div>
-  <textarea id="whitelist"></textarea>
-</div>
-
-<div class="card">
-  <h2>Hard-restrict these apps</h2>
-  <div class="mut">One package per line. Notifications may be delayed.</div>
-  <textarea id="apps"></textarea>
+  <h2>Apps</h2>
+  <div class="mut"><b>Keep</b> = never limit (messengers, banking). <b>Restrict</b> = hard-limit in background. Press Save after.</div>
+  <input type="search" id="q" placeholder="Search apps">
+  <div id="appList">Loading apps...</div>
+  <details style="margin-top:10px"><summary>Advanced: edit lists as text</summary>
+    <div class="mut" style="margin-top:8px">Never limit (whitelist), one package per line</div>
+    <textarea id="whitelist"></textarea>
+    <div class="mut" style="margin-top:8px">Hard-restrict, one package per line</div>
+    <textarea id="apps"></textarea>
+  </details>
 </div>
 
 <div class="card">
@@ -176,29 +188,70 @@ async function drawHistory() {
     (secs > 1800 ? ` | screen-off drain: ${(drop / (secs / 3600)).toFixed(2)} %/h` : '');
 }
 
-// ---- drainers ----
-function addLine(id, pkg) {
-  const ta = document.getElementById(id);
-  if (!ta.value.split('\n').map(s => s.trim()).includes(pkg)) ta.value = (ta.value.trim() + '\n' + pkg).trim() + '\n';
-  toast('Added - press Save');
+// ---- apps with icons ----
+const labels = {};
+let installed = [], learned = new Set();
+const lines = id => document.getElementById(id).value.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+function toggleList(id, pkg) {
+  const cur = lines(id), i = cur.indexOf(pkg);
+  if (i >= 0) cur.splice(i, 1); else cur.push(pkg);
+  document.getElementById(id).value = cur.join('\n') + '\n';
+  renderApps(); toast('Press Save to keep the change');
 }
+function appRow(pkg, sub) {
+  const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
+  const row = document.createElement('div'); row.className = 'app';
+  const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = (labels[pkg] || pkg)[0].toUpperCase();
+  if (!pkg.startsWith('uid:')) {
+    const img = document.createElement('img'); img.loading = 'lazy'; img.src = 'ksu://icon/' + pkg;
+    img.onerror = () => img.replaceWith(ph);
+    row.append(img);
+  } else row.append(ph);
+  const nm = document.createElement('div'); nm.className = 'nm';
+  const b = document.createElement('b'); b.textContent = labels[pkg] || pkg;
+  if (learned.has(pkg) && !wl.has(pkg)) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'auto-protected'; b.append(t); }
+  const p = document.createElement('span'); p.textContent = sub ? sub + '  |  ' + pkg : pkg;
+  nm.append(b, p); row.append(nm);
+  if (!pkg.startsWith('uid:')) {
+    const k = document.createElement('button'); k.className = 'sm ' + (wl.has(pkg) ? 'on' : 'sec'); k.textContent = 'Keep'; k.onclick = () => toggleList('whitelist', pkg);
+    const r = document.createElement('button'); r.className = 'sm ' + (rs.has(pkg) ? 'on' : 'sec'); r.textContent = 'Restrict'; r.onclick = () => toggleList('apps', pkg);
+    row.append(k, r);
+  }
+  return row;
+}
+function renderApps() {
+  const box = document.getElementById('appList'), q = document.getElementById('q').value.trim().toLowerCase();
+  const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
+  const all = Array.from(new Set([...installed, ...wl, ...rs]));
+  const rank = p => rs.has(p) ? 0 : wl.has(p) ? 1 : learned.has(p) ? 2 : 3;
+  all.sort((a, b) => rank(a) - rank(b) || (labels[a] || a).toLowerCase().localeCompare((labels[b] || b).toLowerCase()));
+  box.innerHTML = '';
+  all.filter(p => !q || p.toLowerCase().includes(q) || (labels[p] || '').toLowerCase().includes(q)).forEach(p => box.append(appRow(p)));
+  if (!box.children.length) box.textContent = 'No apps found.';
+}
+async function loadApps() {
+  try { installed = JSON.parse(ksu.listPackages('user')); }
+  catch (e) { installed = (await sh('pm list packages -3')).out.split('\n').map(l => l.replace('package:', '').trim()).filter(Boolean); }
+  const known = Array.from(new Set([...installed, ...lines('whitelist'), ...lines('apps')]));
+  try { JSON.parse(ksu.getPackagesInfo(JSON.stringify(known))).forEach(i => { labels[i.packageName] = i.appLabel; }); } catch (e) {}
+  learned = new Set((await sh(`cat ${DIR}/learned.txt 2>/dev/null`)).out.split('\n').map(x => x.trim()).filter(Boolean));
+  renderApps();
+}
+document.getElementById('q').oninput = renderApps;
+
+// ---- drainers ----
 async function loadDrain() {
   const box = document.getElementById('drainers'); box.textContent = 'Loading...';
   const r = await sh(`sh ${MOD}/drain.sh`);
   box.innerHTML = '';
-  r.out.trim().split('\n').filter(Boolean).slice(0, 12).forEach(l => {
-    const [mah, pkg] = l.split('|');
-    const row = document.createElement('div'); row.className = 'row';
-    const name = document.createElement('span'); name.textContent = `${(+mah).toFixed(1)} mAh  ${pkg}`; name.style.fontSize = '13px'; name.style.wordBreak = 'break-all';
-    const b1 = document.createElement('button'); b1.className = 'sec'; b1.textContent = 'Restrict'; b1.onclick = () => addLine('apps', pkg);
-    const b2 = document.createElement('button'); b2.className = 'sec'; b2.textContent = 'Keep'; b2.onclick = () => addLine('whitelist', pkg);
-    const bx = document.createElement('span'); bx.append(b1, b2);
-    row.append(name, bx); box.append(row);
-  });
+  const rows = r.out.trim().split('\n').filter(Boolean).slice(0, 12).map(l => l.split('|'));
+  const pk = rows.map(x => x[1]).filter(p => !labels[p] && !p.startsWith('uid:'));
+  try { JSON.parse(ksu.getPackagesInfo(JSON.stringify(pk))).forEach(i => { labels[i.packageName] = i.appLabel; }); } catch (e) {}
+  rows.forEach(([mah, pkg]) => box.append(appRow(pkg, `${(+mah).toFixed(1)} mAh`)));
   if (!box.children.length) box.textContent = 'No data yet.';
 }
 document.getElementById('loadDrain').onclick = loadDrain;
-load().then(() => { drawHistory(); });
+load().then(() => { drawHistory(); loadApps().then(loadDrain); });
 </script>
 </body>
 </html>
