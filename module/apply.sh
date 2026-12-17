@@ -7,7 +7,7 @@ MODE=${1:-full}
 log() { echo "[$(date +%H:%M:%S)] $*" >> $LOG; }
 
 PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=1; KERNEL_QUIET=1
-WATCHDOG=1; WATCHDOG_MIN=15
+WATCHDOG=1; WATCHDOG_MIN=15; FORCE_DOZE=0; FORCE_DOZE_DELAY=10; HISTORY=1
 . $CFGDIR/config.conf
 
 clean() { grep -v '^[[:space:]]*#' "$1" 2>/dev/null | grep -v '^[[:space:]]*$' | tr -d '\r'; }
@@ -120,8 +120,38 @@ watchdog() {
   done
 }
 
+# Force deep Doze after the screen has been off for FORCE_DOZE_DELAY minutes (not while charging).
+# Called every 5 minutes.
+force_doze() {
+  [ "$FORCE_DOZE" = "1" ] || return 0
+  ST=/data/local/tmp/op15_screenoff_ticks
+  if dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake'; then
+    [ -f $ST ] && { cmd deviceidle unforce >/dev/null 2>&1; rm -f $ST; }
+    return 0
+  fi
+  case "$(cat /sys/class/power_supply/battery/status 2>/dev/null)" in Charging|Full) return 0;; esac
+  n=$(cat $ST 2>/dev/null || echo 0); n=$((n + 1)); echo $n > $ST
+  if [ $((n * 5)) -ge "${FORCE_DOZE_DELAY:-10}" ]; then
+    cmd deviceidle force-idle >/dev/null 2>&1 && log "forced deep doze (screen off ${FORCE_DOZE_DELAY:-10}+ min)"
+  fi
+}
+
+# Append "epoch,level,tempC10,status,screen" to history.csv (kept to 2000 lines)
+history() {
+  [ "$HISTORY" = "0" ] && return 0
+  B=/sys/class/power_supply/battery
+  lvl=$(cat $B/capacity 2>/dev/null); tmp=$(cat $B/temp 2>/dev/null); st=$(cat $B/status 2>/dev/null)
+  scr=0; dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake' && scr=1
+  [ -n "$lvl" ] || return 0
+  H=$CFGDIR/history.csv
+  echo "$(date +%s),$lvl,$tmp,$st,$scr" >> $H
+  [ "$(wc -l < $H)" -gt 2000 ] && tail -n 1500 $H > $H.tmp && mv $H.tmp $H
+}
+
 case $MODE in
   full)     full_setup; apply_limits; dumpsys batterystats --reset >/dev/null 2>&1; log "full apply done (profile=$PROFILE)";;
   limits)   apply_limits;;
   watchdog) watchdog;;
+  doze)     force_doze;;
+  history)  history;;
 esac

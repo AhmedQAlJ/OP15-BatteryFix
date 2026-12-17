@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.5
+- Battery history chart + screen-off drain rate in the settings page
+- Top drainers list with Restrict / Keep buttons
+- Optional forced deep Doze after the screen has been off for N minutes
+- Health check (doctor.sh) and one-tap diagnostic report (/sdcard/Download/op15_report.txt)
+- CI (syntax + shellcheck), Arabic README, issue template, MIT license
+
 ## v2.4
 - Settings page inside KernelSU (profile, toggles, whitelist, restricted apps, drain report, log)
 - Wakelock watchdog: stops and restricts apps holding a job wakelock for 15+ minutes (checks every 5 min)

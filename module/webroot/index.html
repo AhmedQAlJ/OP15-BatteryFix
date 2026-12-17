@@ -41,6 +41,9 @@
   <div class="row"><span>Auto-limit third-party apps</span><input type="checkbox" id="AUTO_LIMIT_APPS"></div>
   <div class="row"><span>Wakelock watchdog<br><span class="mut">Stops apps holding a job wakelock too long</span></span><input type="checkbox" id="WATCHDOG"></div>
   <div class="row"><span>Watchdog threshold (minutes)</span><input type="number" id="WATCHDOG_MIN" min="3" max="120" style="width:90px"></div>
+  <div class="row"><span>Force deep Doze when screen is off<br><span class="mut">Saves the most overnight; batches normal notifications</span></span><input type="checkbox" id="FORCE_DOZE"></div>
+  <div class="row"><span>...after (minutes screen off)</span><input type="number" id="FORCE_DOZE_DELAY" min="5" max="120" step="5" style="width:90px"></div>
+  <div class="row"><span>Record battery history</span><input type="checkbox" id="HISTORY"></div>
   <div class="row"><span>Disable Google analytics components</span><input type="checkbox" id="GMS_CLEANUP"></div>
   <div class="row"><span>Disable ColorOS telemetry apps</span><input type="checkbox" id="OPLUS_TELEMETRY"></div>
   <div class="row"><span>Cached app freezer</span><input type="checkbox" id="FREEZER"></div>
@@ -60,10 +63,25 @@
 </div>
 
 <div class="card">
+  <h2>Battery history</h2>
+  <div class="mut" id="histInfo">Loading...</div>
+  <svg id="chart" viewBox="0 0 300 100" width="100%" height="110" preserveAspectRatio="none" style="background:var(--bg);border-radius:10px"></svg>
+</div>
+
+<div class="card">
+  <h2>Top drainers</h2>
+  <div class="mut">Since last reset (module resets at boot). Tap to act.</div>
+  <div id="drainers"></div>
+  <button id="loadDrain" class="sec">Refresh list</button>
+</div>
+
+<div class="card">
   <button id="save">Save</button>
   <button id="apply" class="sec">Save &amp; apply now</button>
   <button id="report" class="sec">Drain report</button>
   <button id="log" class="sec">Show log</button>
+  <button id="doctor" class="sec">Health check</button>
+  <button id="mkreport" class="sec">Create report file</button>
   <pre id="out" hidden></pre>
 </div>
 <div id="toast"></div>
@@ -71,8 +89,8 @@
 <script>
 const DIR = '/data/adb/op15_battery_fix';
 const MOD = '/data/adb/modules/op15_battery_fix';
-const KEYS = ['PROFILE','AUTO_LIMIT_APPS','WATCHDOG','WATCHDOG_MIN','GMS_CLEANUP','OPLUS_TELEMETRY','FREEZER','KERNEL_QUIET'];
-const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'1', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
+const KEYS = ['PROFILE','AUTO_LIMIT_APPS','WATCHDOG','WATCHDOG_MIN','FORCE_DOZE','FORCE_DOZE_DELAY','HISTORY','GMS_CLEANUP','OPLUS_TELEMETRY','FREEZER','KERNEL_QUIET'];
+const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'1', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
 let cfg = {};
 
 function sh(cmd) {
@@ -126,7 +144,52 @@ document.getElementById('apply').onclick = async () => {
 };
 document.getElementById('report').onclick = async () => { show('Loading...'); show((await sh(`sh ${MOD}/action.sh`)).out); };
 document.getElementById('log').onclick = async () => show((await sh('tail -n 40 /data/local/tmp/op15_battery_fix.log')).out || '(empty)');
-load();
+document.getElementById('doctor').onclick = async () => { show('Checking...'); show((await sh(`sh ${MOD}/doctor.sh`)).out); };
+document.getElementById('mkreport').onclick = async () => { const r = await sh(`sh ${MOD}/report.sh`); toast(r.out.trim() || 'Failed'); };
+
+// ---- history chart ----
+async function drawHistory() {
+  const r = await sh(`tail -n 96 ${DIR}/history.csv 2>/dev/null`);
+  const rows = r.out.trim().split('\n').map(l => l.split(',')).filter(a => a.length >= 3 && !isNaN(+a[1]));
+  const svg = document.getElementById('chart'), info = document.getElementById('histInfo');
+  if (rows.length < 2) { info.textContent = 'Not enough data yet (one point every 15 min).'; svg.innerHTML = ''; return; }
+  const t0 = +rows[0][0], t1 = +rows[rows.length - 1][0], span = Math.max(1, t1 - t0);
+  const pts = rows.map(a => `${((+a[0] - t0) / span * 296 + 2).toFixed(1)},${(98 - +a[1] * 0.96).toFixed(1)}`).join(' ');
+  svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.5"/>`;
+  // average drain while screen off and not charging
+  let drop = 0, secs = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const dt = +rows[i][0] - +rows[i - 1][0], dl = +rows[i - 1][1] - +rows[i][1];
+    if (rows[i][4] === '0' && rows[i - 1][4] === '0' && !/Charg|Full/.test(rows[i][3]) && dt > 0 && dt < 3600 && dl >= 0) { drop += dl; secs += dt; }
+  }
+  const hrs = ((t1 - t0) / 3600).toFixed(1);
+  info.textContent = `Last ${hrs} h: ${rows[0][1]}% -> ${rows[rows.length - 1][1]}%` +
+    (secs > 1800 ? ` | screen-off drain: ${(drop / (secs / 3600)).toFixed(2)} %/h` : '');
+}
+
+// ---- drainers ----
+function addLine(id, pkg) {
+  const ta = document.getElementById(id);
+  if (!ta.value.split('\n').map(s => s.trim()).includes(pkg)) ta.value = (ta.value.trim() + '\n' + pkg).trim() + '\n';
+  toast('Added - press Save');
+}
+async function loadDrain() {
+  const box = document.getElementById('drainers'); box.textContent = 'Loading...';
+  const r = await sh(`sh ${MOD}/drain.sh`);
+  box.innerHTML = '';
+  r.out.trim().split('\n').filter(Boolean).slice(0, 12).forEach(l => {
+    const [mah, pkg] = l.split('|');
+    const row = document.createElement('div'); row.className = 'row';
+    const name = document.createElement('span'); name.textContent = `${(+mah).toFixed(1)} mAh  ${pkg}`; name.style.fontSize = '13px'; name.style.wordBreak = 'break-all';
+    const b1 = document.createElement('button'); b1.className = 'sec'; b1.textContent = 'Restrict'; b1.onclick = () => addLine('apps', pkg);
+    const b2 = document.createElement('button'); b2.className = 'sec'; b2.textContent = 'Keep'; b2.onclick = () => addLine('whitelist', pkg);
+    const bx = document.createElement('span'); bx.append(b1, b2);
+    row.append(name, bx); box.append(row);
+  });
+  if (!box.children.length) box.textContent = 'No data yet.';
+}
+document.getElementById('loadDrain').onclick = loadDrain;
+load().then(() => { drawHistory(); });
 </script>
 </body>
 </html>

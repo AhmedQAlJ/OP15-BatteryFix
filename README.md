@@ -1,5 +1,7 @@
 # OP15 Battery Drain Fix
 
+[العربية](README.ar.md) | MIT licensed
+
 KernelSU module for OnePlus 15 (ColorOS 17) that reduces background battery drain.
 
 ## Install
@@ -14,6 +16,12 @@ Updates: the module checks `update.json` automatically, so use the update button
 
 ## Settings page
 In KernelSU open the module and tap the settings (WebUI) button: change profile, toggles, whitelist and restricted apps, run a drain report, view the log.
+
+## More features
+- **Battery history chart** with screen-off drain rate (%/h)
+- **Top drainers** list: Restrict / Keep with one tap
+- **Force deep Doze** after the screen has been off N minutes (optional)
+- **Health check** and **report file** (`/sdcard/Download/op15_report.txt`) for troubleshooting
 
 ## Wakelock watchdog
 Every 5 minutes the module checks for apps that hold a job wakelock longer than `WATCHDOG_MIN` minutes (default 15). Such apps are force-stopped and background-restricted (whitelisted apps are skipped).

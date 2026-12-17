@@ -3,6 +3,7 @@ MODDIR=${0%/*}
 CFGDIR=/data/adb/op15_battery_fix
 LOG=/data/local/tmp/op15_battery_fix.log
 : > $LOG
+rm -f /data/local/tmp/op15_screenoff_ticks
 
 until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 5; done
 sleep 60
@@ -11,17 +12,17 @@ REAPPLY_EVERY=1800
 . $CFGDIR/config.conf
 
 sh $MODDIR/apply.sh full
+sh $MODDIR/apply.sh history
 
-# Loop: watchdog every 5 minutes, re-apply app limits every REAPPLY_EVERY seconds
+# One tick = 5 minutes
 n=0
 every=$(( ${REAPPLY_EVERY:-1800} / 300 ))
 [ "$every" -lt 1 ] && every=1
 while true; do
   sleep 300
-  sh $MODDIR/apply.sh watchdog
   n=$((n + 1))
-  if [ "$n" -ge "$every" ]; then
-    n=0
-    sh $MODDIR/apply.sh limits
-  fi
+  sh $MODDIR/apply.sh watchdog
+  sh $MODDIR/apply.sh doze
+  [ $((n % 3)) -eq 0 ] && sh $MODDIR/apply.sh history
+  [ $((n % every)) -eq 0 ] && sh $MODDIR/apply.sh limits
 done
