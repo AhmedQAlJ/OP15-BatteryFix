@@ -137,30 +137,21 @@ night() {
   fi
 }
 
-# "1h2m" / "2m" -> minutes
-mins_from() {
-  s=$1; h=0; m=0
-  case $s in *h*) h=${s%%h*}; s=${s#*h};; esac
-  case $s in *m*) m=${s%%m*};; esac
-  echo $(( ${h:-0} * 60 + ${m:-0} ))
-}
-
 # Finds apps whose job wakelocks have been held longer than WATCHDOG_MIN minutes.
 watchdog() {
   [ "$WATCHDOG" = "1" ] || return 0
   [ -f $PROT ] || build_protected
-  dumpsys power 2>/dev/null | grep PARTIAL_WAKE_LOCK | grep '\*job\*' | while read -r line; do
-    pkg=$(echo "$line" | sed -n 's#.*\*job\*[^/]*/\([A-Za-z0-9_.]*\)/.*#\1#p')
-    tok=$(echo "$line" | grep -oE 'ACQ=-?[0-9]*h?[0-9]*m' | head -1)
-    [ -n "$pkg" ] && [ -n "$tok" ] || continue
-    tok=${tok#ACQ=}; tok=${tok#-}
-    [ "$(mins_from "$tok")" -ge "${WATCHDOG_MIN:-15}" ] && echo "$pkg"
+  sh $MODDIR/wakelocks.sh | while IFS='|' read -r mins uid tok; do
+    [ "$uid" -ge 10000 ] 2>/dev/null || continue
+    [ "$mins" -ge "${WATCHDOG_MIN:-15}" ] 2>/dev/null || continue
+    pm list packages --uid "$uid" 2>/dev/null | sed 's/package://;s/ .*//'
   done | sort -u | while read -r pkg; do
-    grep -qx "$pkg" $PROT && { log "watchdog: $pkg holds wakelock but is whitelisted"; continue; }
+    [ -n "$pkg" ] || continue
+    grep -qx "$pkg" $PROT && { log "watchdog: $pkg holds wakelock but is protected"; continue; }
     cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore
     am set-standby-bucket "$pkg" restricted
     am force-stop "$pkg"
-    log "watchdog: stopped+restricted $pkg (wakelock > ${WATCHDOG_MIN:-15}m)"
+    log "watchdog: stopped+restricted $pkg (job wakelock > ${WATCHDOG_MIN:-15}m)"
   done
 }
 

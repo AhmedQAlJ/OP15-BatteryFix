@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.7
+- Fix: wakelock watchdog could not identify apps using WorkManager-style tags and misread millisecond durations (e.g. 404ms) as minutes. Now reads the app uid from the WorkSource chain and ignores the ms part
+- Drain report shows held time per app correctly
+
 ## v2.6
 - Night mode: profile 3 behaviour between configurable hours (default 0-6)
 - Auto-protect: learns apps that post high-priority notifications and never limits them
