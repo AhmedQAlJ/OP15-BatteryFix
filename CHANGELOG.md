@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.3
+- First GitHub release: in-app update button via updateJson
+
 ## v2.2
 - Settings now live in /data/adb/op15_battery_fix and survive updates
 - Fixed Action button drainer report (correct uid parsing)

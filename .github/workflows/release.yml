@@ -15,7 +15,7 @@ jobs:
       - name: Build zip
         run: |
           VERSION=${GITHUB_REF_NAME}
-          CODE=$(git rev-list --count HEAD)
+          CODE=$(( $(git rev-list --count HEAD) + 100 ))
           REPO=${GITHUB_REPOSITORY} sh build.sh "$VERSION" "$CODE"
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "CODE=$CODE" >> $GITHUB_ENV
