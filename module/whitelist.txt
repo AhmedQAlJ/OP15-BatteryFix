@@ -1,0 +1,25 @@
+# Apps that must NEVER be limited (instant notifications). One package per line.
+# Default SMS, dialer, keyboard and launcher are whitelisted automatically.
+com.whatsapp
+com.whatsapp.w4b
+org.telegram.messenger
+org.telegram.messenger.web
+org.thunderdog.challegram
+org.thoughtcrime.securesms
+com.facebook.orca
+com.viber.voip
+com.imo.android.imoim
+com.google.android.gm
+com.google.android.apps.messaging
+com.google.android.dialer
+com.google.android.calendar
+com.google.android.deskclock
+com.android.deskclock
+com.oplus.alarmclock
+com.google.android.apps.authenticator2
+com.microsoft.appmanager
+com.discord
+com.slack
+com.zoom.us
+com.microsoft.teams
+com.anthropic.claude
