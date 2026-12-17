@@ -43,6 +43,10 @@
   <div class="row"><span>Watchdog threshold (minutes)</span><input type="number" id="WATCHDOG_MIN" min="3" max="120" style="width:90px"></div>
   <div class="row"><span>Force deep Doze when screen is off<br><span class="mut">Saves the most overnight; batches normal notifications</span></span><input type="checkbox" id="FORCE_DOZE"></div>
   <div class="row"><span>...after (minutes screen off)</span><input type="number" id="FORCE_DOZE_DELAY" min="5" max="120" step="5" style="width:90px"></div>
+  <div class="row"><span>Night mode (aggressive at night)</span><input type="checkbox" id="NIGHT_MODE"></div>
+  <div class="row"><span>...from hour / to hour (0-23)</span><span><input type="number" id="NIGHT_START" min="0" max="23" style="width:70px"> <input type="number" id="NIGHT_END" min="0" max="23" style="width:70px"></span></div>
+  <div class="row"><span>Auto-protect chat/call/alarm apps<br><span class="mut">Learns apps that post high-priority notifications</span></span><input type="checkbox" id="AUTO_PROTECT"></div>
+  <div class="row"><span>Screen refresh cap (Hz, 0 = off)<br><span class="mut">ColorOS may ignore this</span></span><input type="number" id="REFRESH_CAP" min="0" max="144" step="30" style="width:90px"></div>
   <div class="row"><span>Record battery history</span><input type="checkbox" id="HISTORY"></div>
   <div class="row"><span>Disable Google analytics components</span><input type="checkbox" id="GMS_CLEANUP"></div>
   <div class="row"><span>Disable ColorOS telemetry apps</span><input type="checkbox" id="OPLUS_TELEMETRY"></div>
@@ -82,6 +86,8 @@
   <button id="log" class="sec">Show log</button>
   <button id="doctor" class="sec">Health check</button>
   <button id="mkreport" class="sec">Create report file</button>
+  <button id="backup" class="sec">Backup settings</button>
+  <button id="restore" class="sec">Restore settings</button>
   <pre id="out" hidden></pre>
 </div>
 <div id="toast"></div>
@@ -89,8 +95,8 @@
 <script>
 const DIR = '/data/adb/op15_battery_fix';
 const MOD = '/data/adb/modules/op15_battery_fix';
-const KEYS = ['PROFILE','AUTO_LIMIT_APPS','WATCHDOG','WATCHDOG_MIN','FORCE_DOZE','FORCE_DOZE_DELAY','HISTORY','GMS_CLEANUP','OPLUS_TELEMETRY','FREEZER','KERNEL_QUIET'];
-const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'1', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
+const KEYS = ['PROFILE','AUTO_LIMIT_APPS','WATCHDOG','WATCHDOG_MIN','FORCE_DOZE','FORCE_DOZE_DELAY','NIGHT_MODE','NIGHT_START','NIGHT_END','AUTO_PROTECT','REFRESH_CAP','HISTORY','GMS_CLEANUP','OPLUS_TELEMETRY','FREEZER','KERNEL_QUIET'];
+const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', NIGHT_MODE:'0', NIGHT_START:'0', NIGHT_END:'6', AUTO_PROTECT:'1', REFRESH_CAP:'0', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'1', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
 let cfg = {};
 
 function sh(cmd) {
@@ -146,6 +152,9 @@ document.getElementById('report').onclick = async () => { show('Loading...'); sh
 document.getElementById('log').onclick = async () => show((await sh('tail -n 40 /data/local/tmp/op15_battery_fix.log')).out || '(empty)');
 document.getElementById('doctor').onclick = async () => { show('Checking...'); show((await sh(`sh ${MOD}/doctor.sh`)).out); };
 document.getElementById('mkreport').onclick = async () => { const r = await sh(`sh ${MOD}/report.sh`); toast(r.out.trim() || 'Failed'); };
+
+document.getElementById('backup').onclick = async () => { await save(); toast((await sh(`sh ${MOD}/backup.sh`)).out.trim()); };
+document.getElementById('restore').onclick = async () => { toast((await sh(`sh ${MOD}/restore.sh`)).out.trim()); await load(); };
 
 // ---- history chart ----
 async function drawHistory() {

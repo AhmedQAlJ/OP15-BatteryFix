@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.6
+- Night mode: profile 3 behaviour between configurable hours (default 0-6)
+- Auto-protect: learns apps that post high-priority notifications and never limits them
+- Optional screen refresh-rate cap
+- Backup / restore settings (/sdcard/Download/op15_settings.tar.gz), auto-restore on fresh install
+- Health check now also lists display modes and CPU governors (read-only) to help tune the next release
+
 ## v2.5
 - Battery history chart + screen-off drain rate in the settings page
 - Top drainers list with Restrict / Keep buttons

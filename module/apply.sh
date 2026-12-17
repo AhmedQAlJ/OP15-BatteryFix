@@ -8,14 +8,29 @@ log() { echo "[$(date +%H:%M:%S)] $*" >> $LOG; }
 
 PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=1; KERNEL_QUIET=1
 WATCHDOG=1; WATCHDOG_MIN=15; FORCE_DOZE=0; FORCE_DOZE_DELAY=10; HISTORY=1
+NIGHT_MODE=0; NIGHT_START=0; NIGHT_END=6; AUTO_PROTECT=1; REFRESH_CAP=0
 . $CFGDIR/config.conf
 
 clean() { grep -v '^[[:space:]]*#' "$1" 2>/dev/null | grep -v '^[[:space:]]*$' | tr -d '\r'; }
 PROT=/data/local/tmp/op15_protected.txt
+NIGHTF=/data/local/tmp/op15_night_active
+LEARNED=$CFGDIR/learned.txt
+
+# profile in effect right now (night mode forces 3)
+eff_profile() { [ -f $NIGHTF ] && echo 3 || echo "$PROFILE"; }
+
+set_doze() {
+  case $1 in
+    1) settings delete global device_idle_constants ;;
+    2) settings put global device_idle_constants "inactive_to=120000,sensing_to=0,locating_to=0,motion_inactive_to=120000,idle_after_inactive_to=0,light_after_inactive_to=60000" ;;
+    3) settings put global device_idle_constants "inactive_to=30000,sensing_to=0,locating_to=0,motion_inactive_to=30000,idle_after_inactive_to=0,light_after_inactive_to=15000,idle_pending_to=30000,max_idle_pending_to=60000" ;;
+  esac
+}
 
 build_protected() {
   {
     clean $CFGDIR/whitelist.txt
+    clean $LEARNED
     for r in SMS DIALER HOME ASSISTANT; do
       cmd role get-role-holders --user 0 android.app.role.$r 2>/dev/null
     done
@@ -42,11 +57,12 @@ full_setup() {
 
   cmd deviceidle enable deep >> $LOG 2>&1
   cmd deviceidle enable light >> $LOG 2>&1
-  case $PROFILE in
-    1) settings delete global device_idle_constants ;;
-    2) settings put global device_idle_constants "inactive_to=120000,sensing_to=0,locating_to=0,motion_inactive_to=120000,idle_after_inactive_to=0,light_after_inactive_to=60000" ;;
-    3) settings put global device_idle_constants "inactive_to=30000,sensing_to=0,locating_to=0,motion_inactive_to=30000,idle_after_inactive_to=0,light_after_inactive_to=15000,idle_pending_to=30000,max_idle_pending_to=60000" ;;
-  esac
+  set_doze "$(eff_profile)"
+  if [ "${REFRESH_CAP:-0}" -gt 0 ] 2>/dev/null; then
+    settings put system peak_refresh_rate "$REFRESH_CAP"
+    settings put system min_refresh_rate 60
+    log "refresh rate capped at ${REFRESH_CAP}Hz (may be ignored by ColorOS)"
+  fi
 
   if [ "$FREEZER" = "1" ]; then
     settings put global cached_apps_freezer enabled
@@ -76,8 +92,9 @@ full_setup() {
 
 apply_limits() {
   build_protected
-  if [ "$AUTO_LIMIT_APPS" = "1" ] && [ "$PROFILE" != "1" ]; then
-    BUCKET=rare; [ "$PROFILE" = "3" ] && BUCKET=restricted
+  EP=$(eff_profile)
+  if [ "$AUTO_LIMIT_APPS" = "1" ] && [ "$EP" != "1" ]; then
+    BUCKET=rare; [ "$EP" = "3" ] && BUCKET=restricted
     for pkg in $(pm list packages -3 | cut -d: -f2 | tr -d '\r'); do
       grep -qx "$pkg" $PROT && continue
       am set-standby-bucket "$pkg" $BUCKET >/dev/null 2>&1
@@ -91,6 +108,33 @@ apply_limits() {
     cmd appops set "$pkg" WAKE_LOCK ignore
     am set-standby-bucket "$pkg" restricted
   done
+}
+
+# Learn apps that post high-importance notifications (messengers, calls, alarms) and never limit them.
+learn_protected() {
+  [ "$AUTO_PROTECT" = "1" ] || return 0
+  touch $LEARNED
+  dumpsys notification --noredact 2>/dev/null | grep 'NotificationRecord' | grep -E 'importance=[45]' | \
+    sed -n 's#.*pkg=\([A-Za-z0-9_.]*\).*#\1#p' | sort -u | while read -r pkg; do
+      [ -n "$pkg" ] && [ "$pkg" != "android" ] && ! grep -qx "$pkg" $LEARNED && { echo "$pkg" >> $LEARNED; log "learned protected app: $pkg"; }
+    done
+}
+
+# Night mode: between NIGHT_START and NIGHT_END (hours) behave like profile 3.
+night() {
+  [ "$NIGHT_MODE" = "1" ] || { [ -f $NIGHTF ] && { rm -f $NIGHTF; set_doze "$PROFILE"; apply_limits; log "night mode off"; }; return 0; }
+  h=$(date +%H); h=${h#0}; h=${h:-0}
+  s=${NIGHT_START:-0}; e=${NIGHT_END:-6}
+  if [ "$s" -le "$e" ]; then
+    { [ "$h" -ge "$s" ] && [ "$h" -lt "$e" ]; } && in=1 || in=0
+  else
+    { [ "$h" -ge "$s" ] || [ "$h" -lt "$e" ]; } && in=1 || in=0
+  fi
+  if [ "$in" = "1" ] && [ ! -f $NIGHTF ]; then
+    touch $NIGHTF; set_doze 3; apply_limits; log "night mode on"
+  elif [ "$in" = "0" ] && [ -f $NIGHTF ]; then
+    rm -f $NIGHTF; set_doze "$PROFILE"; apply_limits; log "night mode off"
+  fi
 }
 
 # "1h2m" / "2m" -> minutes
@@ -154,4 +198,6 @@ case $MODE in
   watchdog) watchdog;;
   doze)     force_doze;;
   history)  history;;
+  night)    night;;
+  learn)    learn_protected;;
 esac

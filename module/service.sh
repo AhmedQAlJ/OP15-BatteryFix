@@ -12,6 +12,8 @@ REAPPLY_EVERY=1800
 . $CFGDIR/config.conf
 
 sh $MODDIR/apply.sh full
+sh $MODDIR/apply.sh learn
+sh $MODDIR/apply.sh night
 sh $MODDIR/apply.sh history
 
 # One tick = 5 minutes
@@ -22,7 +24,9 @@ while true; do
   sleep 300
   n=$((n + 1))
   sh $MODDIR/apply.sh watchdog
+  sh $MODDIR/apply.sh night
   sh $MODDIR/apply.sh doze
+  [ $((n % 2)) -eq 0 ] && sh $MODDIR/apply.sh learn
   [ $((n % 3)) -eq 0 ] && sh $MODDIR/apply.sh history
   [ $((n % every)) -eq 0 ] && sh $MODDIR/apply.sh limits
 done

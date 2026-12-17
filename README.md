@@ -23,6 +23,9 @@ In KernelSU open the module and tap the settings (WebUI) button: change profile,
 - **Force deep Doze** after the screen has been off N minutes (optional)
 - **Health check** and **report file** (`/sdcard/Download/op15_report.txt`) for troubleshooting
 
+- **Night mode**, **auto-protect** for chat/call apps, optional **refresh-rate cap**
+- **Backup / restore** of settings (restored automatically after a fresh install)
+
 ## Wakelock watchdog
 Every 5 minutes the module checks for apps that hold a job wakelock longer than `WATCHDOG_MIN` minutes (default 15). Such apps are force-stopped and background-restricted (whitelisted apps are skipped).
 

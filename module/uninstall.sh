@@ -2,7 +2,9 @@
 MODDIR=${0%/*}
 CFGDIR=/data/adb/op15_battery_fix
 cmd deviceidle unforce >/dev/null 2>&1
-rm -f /data/local/tmp/op15_screenoff_ticks
+rm -f /data/local/tmp/op15_screenoff_ticks /data/local/tmp/op15_night_active
+settings delete system peak_refresh_rate
+settings delete system min_refresh_rate
 settings delete global wifi_scan_always_enabled
 settings delete global ble_scan_always_enabled
 settings delete global device_idle_constants
