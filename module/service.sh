@@ -26,6 +26,7 @@ while true; do
   sh $MODDIR/apply.sh watchdog
   sh $MODDIR/apply.sh night
   sh $MODDIR/apply.sh doze
+  sh $MODDIR/apply.sh alert
   [ $((n % 2)) -eq 0 ] && sh $MODDIR/apply.sh learn
   [ $((n % 3)) -eq 0 ] && sh $MODDIR/apply.sh history
   [ $((n % every)) -eq 0 ] && sh $MODDIR/apply.sh limits

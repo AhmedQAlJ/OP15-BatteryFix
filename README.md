@@ -2,7 +2,7 @@
 
 [العربية](README.ar.md) | MIT licensed
 
-KernelSU module for OnePlus 15 (ColorOS 17) that reduces background battery drain.
+KernelSU module that reduces background battery drain. Built and tuned on a OnePlus 15 (ColorOS 17), but most features work on any Android 12+ device with KernelSU or APatch (shell parts also run on Magisk; the settings page needs KernelSU/APatch).
 
 ## Install
 Download the zip from Releases, then KernelSU > Modules > Install. Reboot.
@@ -13,6 +13,12 @@ Updates: the module checks `update.json` automatically, so use the update button
 - `config.conf` - profile 1/2/3 and feature toggles
 - `whitelist.txt` - apps never limited (messengers etc.)
 - `apps.txt` - apps hard-restricted
+
+## For everyone: community lists + your own lists
+- **Community lists** (`module/defaults/`) ship with the module and update with every release: messengers etc. are never limited, and known heavy apps are *suggested* (never restricted automatically). Contribute via pull request, see [CONTRIBUTING](CONTRIBUTING.md).
+- **My lists:** pressing **Keep** or **Restrict** in the settings page writes to *your* personal lists (`whitelist.txt` / `apps.txt` in `/data/adb/op15_battery_fix/`). Updates never overwrite them.
+- **Drain alerts:** every 30 min while the screen is off the module measures per-app usage; apps above the threshold (default 20 mAh/h) are listed in the settings page and a notification is posted (best effort).
+- **App details:** tap an app for its standby bucket, background permission, 24 h drain, alert count and recent module actions. English and Arabic UI.
 
 ## Settings page
 In KernelSU open the module and tap the settings (WebUI) button: change profile, toggles, whitelist and restricted apps, run a drain report, view the log.

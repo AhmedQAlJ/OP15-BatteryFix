@@ -7,7 +7,7 @@ MODE=${1:-full}
 log() { echo "[$(date +%H:%M:%S)] $*" >> $LOG; }
 
 PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=1; KERNEL_QUIET=1
-WATCHDOG=1; WATCHDOG_MIN=15; FORCE_DOZE=0; FORCE_DOZE_DELAY=10; HISTORY=1
+WATCHDOG=1; WATCHDOG_MIN=15; FORCE_DOZE=0; FORCE_DOZE_DELAY=10; HISTORY=1; ALERT=1; ALERT_MAH=20
 NIGHT_MODE=0; NIGHT_START=0; NIGHT_END=6; AUTO_PROTECT=1; REFRESH_CAP=0
 . $CFGDIR/config.conf
 
@@ -30,6 +30,7 @@ set_doze() {
 build_protected() {
   {
     clean $CFGDIR/whitelist.txt
+    clean $MODDIR/defaults/protected.txt
     clean $LEARNED
     for r in SMS DIALER HOME ASSISTANT; do
       cmd role get-role-holders --user 0 android.app.role.$r 2>/dev/null
@@ -183,6 +184,44 @@ history() {
   [ "$(wc -l < $H)" -gt 2000 ] && tail -n 1500 $H > $H.tmp && mv $H.tmp $H
 }
 
+# Every 5 min while the screen is off: per-app drain since the last snapshot (>=30 min apart).
+# Apps above ALERT_MAH mAh/hour are logged to alerts.log and a notification is posted.
+snap() { dumpsys batterystats --checkin 2>/dev/null | grep -E '^9,[0-9]+,l,pwi,uid' | awk -F, '{print $2, $8}'; }
+notify() {
+  cmd notification post -t "$1" op15_alert "$2" >/dev/null 2>&1 || \
+    su -lp 2000 -c "cmd notification post -t '$1' op15_alert '$2'" >/dev/null 2>&1
+}
+alert_check() {
+  [ "$ALERT" = "1" ] || return 0
+  SN=/data/local/tmp/op15_snap; TS=$SN.ts; SEEN=/data/local/tmp/op15_alerted
+  if dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake'; then rm -f $SN $SN.new $TS; return 0; fi
+  now=$(date +%s)
+  if [ ! -f $TS ]; then snap > $SN; echo $now > $TS; return 0; fi
+  el=$(( now - $(cat $TS) ))
+  [ "$el" -ge 1800 ] || return 0
+  snap > $SN.new
+  awk -v el="$el" -v thr="${ALERT_MAH:-20}" 'NR==FNR{o[$1]=$2;next} {d=$2-o[$1]; if (d>0.2) printf "%s %.1f %.1f\n",$1,d,d*3600/el}' $SN $SN.new | \
+    sort -k2 -rn | head -5 | while read -r uid d r; do
+      [ "$uid" -ge 10000 ] 2>/dev/null || continue
+      pkg=$(pm list packages --uid "$uid" 2>/dev/null | head -1 | sed 's/package://;s/ .*//')
+      [ -n "$pkg" ] || continue
+      echo "$now,$pkg,$d" >> $CFGDIR/appdrain.csv
+      if awk -v r="$r" -v t="${ALERT_MAH:-20}" 'BEGIN{exit !(r>=t)}'; then
+        echo "$now|$pkg|$d|$r" >> $CFGDIR/alerts.log
+        last=$(grep "^$pkg " $SEEN 2>/dev/null | tail -1 | cut -d' ' -f2)
+        if [ -z "$last" ] || [ $(( now - last )) -ge 21600 ]; then
+          echo "$pkg $now" >> $SEEN
+          notify "Battery drain: $pkg" "Used $d mAh in $((el / 60)) min with the screen off ($r mAh/h). Open the module settings to restrict it."
+          log "alert: $pkg $d mAh / $((el / 60))m screen-off"
+        fi
+      fi
+    done
+  mv $SN.new $SN; echo $now > $TS
+  for f in appdrain.csv alerts.log; do
+    [ "$(wc -l < $CFGDIR/$f 2>/dev/null || echo 0)" -gt 1500 ] && tail -n 1000 $CFGDIR/$f > $CFGDIR/$f.tmp && mv $CFGDIR/$f.tmp $CFGDIR/$f
+  done
+}
+
 case $MODE in
   full)     full_setup; apply_limits; dumpsys batterystats --reset >/dev/null 2>&1; log "full apply done (profile=$PROFILE)";;
   limits)   apply_limits;;
@@ -190,5 +229,6 @@ case $MODE in
   doze)     force_doze;;
   history)  history;;
   night)    night;;
+  alert)    alert_check;;
   learn)    learn_protected;;
 esac

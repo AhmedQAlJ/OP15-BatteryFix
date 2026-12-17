@@ -21,6 +21,7 @@ grep -q '^WATCHDOG=' $CFGDIR/config.conf || printf 'WATCHDOG=1\nWATCHDOG_MIN=15\
 grep -q '^FORCE_DOZE=' $CFGDIR/config.conf || printf 'FORCE_DOZE=0\nFORCE_DOZE_DELAY=10\n' >> $CFGDIR/config.conf
 grep -q '^HISTORY=' $CFGDIR/config.conf || echo 'HISTORY=1' >> $CFGDIR/config.conf
 grep -q '^NIGHT_MODE=' $CFGDIR/config.conf || printf 'NIGHT_MODE=0\nNIGHT_START=0\nNIGHT_END=6\nAUTO_PROTECT=1\nREFRESH_CAP=0\n' >> $CFGDIR/config.conf
+grep -q '^ALERT=' $CFGDIR/config.conf || printf 'ALERT=1\nALERT_MAH=20\n' >> $CFGDIR/config.conf
 ui_print "- Settings: open the module's settings page in KernelSU"
 ui_print "- Files: $CFGDIR (survive updates)"
 ui_print "- Reboot to apply"

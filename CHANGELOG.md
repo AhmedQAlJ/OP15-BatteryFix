@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.0
+- Community lists shipped in `module/defaults/` (protected apps, suggested heavy apps) that update with the module; user lists (Keep / Restrict buttons) stay personal and are never overwritten
+- Drain alerts: per-app screen-off drain measured every 30 min, alerts shown in the settings page and posted as a notification (best effort)
+- App details sheet: standby bucket, background permission, 24 h drain, alerts, recent actions, force stop
+- Settings page rewritten: English and Arabic (RTL), auto language, language toggle
+- CONTRIBUTING guide, app-suggestion issue template, CI validation of community lists
+- Shipped default lists no longer contain personal entries
+
 ## v2.8
 - Settings page: app icons and names (ksu://icon) in a new Apps manager with search; Keep / Restrict toggles per app; auto-protected apps are tagged
 - Top drainers list now shows icons and names too

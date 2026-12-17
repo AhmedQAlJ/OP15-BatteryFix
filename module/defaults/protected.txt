@@ -1,0 +1,30 @@
+# Community "never limit" list - shipped with the module and updated with every release.
+# Messengers, calls, mail, authenticators, alarms. Your personal list is separate (whitelist.txt).
+# To suggest an app, open an issue or PR on GitHub (one package name per line, lowercase).
+com.whatsapp
+com.whatsapp.w4b
+org.telegram.messenger
+org.telegram.messenger.web
+org.thunderdog.challegram
+org.thoughtcrime.securesms
+com.facebook.orca
+com.viber.voip
+com.imo.android.imoim
+com.discord
+com.slack
+com.skype.raider
+us.zoom.videomeetings
+com.zoom.us
+com.microsoft.teams
+com.google.android.gm
+com.google.android.apps.messaging
+com.google.android.dialer
+com.google.android.calendar
+com.google.android.deskclock
+com.android.deskclock
+com.oplus.alarmclock
+com.google.android.apps.authenticator2
+com.microsoft.appmanager
+com.microsoft.office.outlook
+com.google.android.apps.maps
+com.anthropic.claude

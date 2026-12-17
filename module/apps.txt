@@ -1,7 +1,2 @@
-# Extra apps to HARD-restrict (background + wakelocks blocked). Notifications from these may be delayed.
-# One package per line. Use the Action button in KernelSU for a list of your top drainers.
-# Found stuck in wakelocks (6 held ~2 min each via WorkManager):
-com.talabatey
-#com.facebook.katana
-#com.instagram.android
-#com.zhiliaoapp.musically
+# MY restricted apps (background + wakelocks blocked). One package per line.
+# Pressing "Restrict" in the settings page adds the app here. Notifications from these apps may be delayed.

@@ -1,0 +1,12 @@
+# Community "known heavy background apps" - only SUGGESTED in the settings page (tagged), never restricted automatically.
+# Suggest more via GitHub issues / PRs, one package per line.
+com.facebook.katana
+com.facebook.lite
+com.instagram.android
+com.zhiliaoapp.musically
+com.ss.android.ugc.trill
+com.snapchat.android
+com.twitter.android
+com.pinterest
+com.linkedin.android
+com.reddit.frontpage
