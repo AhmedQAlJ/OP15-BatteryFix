@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.2
+- Fix: several copies of the background loop could run at the same time (a user report showed old-format log lines and history points every 2-5 min instead of 15). The loop now stops older copies at start and exits if a newer copy takes over; the health check warns when more than one runs; the report lists them
+- Fix: battery-stats summary in the report was empty in v4.1
+- Fix: harmless "can't open tune.done" error in the report
+- Wake-up dictionary: qcom_rx_wakelock, userspace-abort, fastrpc, sscrpcd, rpmb, scan_wake_lock, hal_bluetooth, pmic_pwrkey
+
 ## v4.1
 - Much faster report, health check, drain list and watchdog: package names are looked up with one `pm list packages -U` call (cached 10 min) instead of one `pm` call per app (each took ~0.5 s; a report made 30+ of them)
 - Report: battery-stats summary reads only the top of the dump; Bluetooth scan skipped

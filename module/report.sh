@@ -11,6 +11,8 @@ CFGDIR=/data/adb/op15_battery_fix
   echo
   echo "=== doctor ==="; sh $MODDIR/doctor.sh
   echo
+  echo "=== service loops (pid, running time, path) ==="; ps -A -o PID,ETIME,ARGS 2>/dev/null | grep 'op15_battery_fix/service.sh' | grep -v grep
+  echo
   echo "=== top drainers (mAh|pkg) ==="; sh $MODDIR/drain.sh
   echo
   echo "=== drain per app, last 24h while screen off (mAh|pkg) ==="
@@ -37,7 +39,7 @@ CFGDIR=/data/adb/op15_battery_fix
   echo "=== app updates seen ==="; tail -n 10 $CFGDIR/updates.log 2>/dev/null
   echo
   echo "=== batterystats summary ==="
-  dumpsys batterystats 2>/dev/null | head -300 | grep -E 'Discharge amount|Screen off discharge|Screen on discharge|Mobile radio active time|Wifi on|Bluetooth on|Signal scanning time|Total run time|Time on battery' | head -14
+  dumpsys batterystats 2>/dev/null | grep -m 14 -E 'Discharge amount|Screen off discharge|Screen on discharge|Mobile radio active time|Wifi on|Bluetooth on|Signal scanning time|Total run time|Time on battery'
   echo
   echo "=== partial wakelocks ==="; dumpsys power 2>/dev/null | grep PARTIAL_WAKE_LOCK | cut -c1-220 | head -30
   echo

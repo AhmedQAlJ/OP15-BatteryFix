@@ -253,6 +253,6 @@ case $MODE in
     ;;
   known) known;;
   nights) tail -n "${2:-14}" $CFGDIR/nights.csv 2>/dev/null;;
-  tune) echo "knobs=$KNOBS"; echo "done=$(tr '\n' ' ' < $TD 2>/dev/null)"; tail -n 12 $TL 2>/dev/null;;
+  tune) echo "knobs=$KNOBS"; echo "done=$(cat $TD 2>/dev/null | tr '\n' ' ')"; tail -n 12 $TL 2>/dev/null;;
   share) share "$2";;
 esac

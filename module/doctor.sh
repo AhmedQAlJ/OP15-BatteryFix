@@ -22,7 +22,8 @@ else
 fi
 
 [ -f $CFGDIR/config.conf ] && ok "config found ($(grep '^PROFILE=' $CFGDIR/config.conf))" || bad "config missing"
-pgrep -f 'op15_battery_fix/service.sh' >/dev/null 2>&1 && ok "service loop running" || bad "service loop not running (reboot needed?)"
+NL=$(pgrep -f 'op15_battery_fix/service.sh' 2>/dev/null | wc -l)
+if [ "$NL" = "1" ]; then ok "service loop running"; elif [ "$NL" = "0" ]; then bad "service loop not running (reboot needed?)"; else bad "$NL service loops running (old copies) - reboot once"; fi
 
 chk() { v=$(sget "$1" "$2"); if [ "$v" = "$3" ]; then ok "$2 = $v"; elif [ "$v" = "unavailable" ]; then info "$2: cannot read"; else bad "$2 = $v (wanted $3)"; fi; }
 chk global wifi_scan_always_enabled 0

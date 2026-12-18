@@ -40,3 +40,11 @@ adsp|Audio / sensor DSP|المعالج الصوتي / الحساسات
 ^event[0-9]|Input device events|أحداث جهاز إدخال
 netlink|Network events|أحداث الشبكة
 eventpoll|System event polling|انتظار أحداث النظام
+qcom_rx_wakelock|Modem receiving data (radio)|المودم يستلم بيانات (الشبكة)
+userspace-abort|Sleep cancelled because an app or service was still busy|النوم انلغى لأن تطبيق أو خدمة چانت مشغولة
+fastrpc|Calls to the DSP (camera, sensors, AI)|طلبات للمعالج المساعد DSP (كاميرا، حساسات، ذكاء)
+sscrpcd|Sensor processor (motion, step counter)|معالج الحساسات (حركة، عداد خطوات)
+rpmb|Secure storage access|الوصول للتخزين الآمن
+scan_wake_lock|Wi-Fi scanning|بحث الواي فاي عن شبكات
+hal_bluetooth|Bluetooth|البلوتوث
+pmic_pwrkey|Power button|زر التشغيل
