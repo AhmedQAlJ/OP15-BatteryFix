@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.1
+- Fix (found via a user report on Android 17): plain `settings` calls can fail from a module context with "Failed transaction". All settings reads/writes now try several routes (settings, su 2000, content provider) and failures are logged instead of silently ignored
+- Telemetry apps and GMS components: result is verified and logged ("could NOT disable ..." if the ROM protects them)
+- Doctor: reports which settings route works, per-app standby bucket of the top apps, real disabled state of telemetry apps
+- Report file now also includes kernel wakeup sources, battery-stats summary, per-app screen-off drain and alerts, to find the cause of idle drain
+- AOSP cached-app freezer is now off by default (ColorOS has its own); existing configs are switched off once
+- Less log spam: app-limit line logged at most once an hour
+
 ## v3.0.1
 - Default config now lists the alert options explicitly (ALERT, ALERT_MAH)
 

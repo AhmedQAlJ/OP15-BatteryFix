@@ -5,6 +5,7 @@ CFGDIR=/data/adb/op15_battery_fix
 LOG=/data/local/tmp/op15_battery_fix.log
 MODE=${1:-full}
 log() { echo "[$(date +%H:%M:%S)] $*" >> $LOG; }
+. $MODDIR/lib.sh
 
 PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=1; KERNEL_QUIET=1
 WATCHDOG=1; WATCHDOG_MIN=15; FORCE_DOZE=0; FORCE_DOZE_DELAY=10; HISTORY=1; ALERT=1; ALERT_MAH=20
@@ -21,9 +22,9 @@ eff_profile() { [ -f $NIGHTF ] && echo 3 || echo "$PROFILE"; }
 
 set_doze() {
   case $1 in
-    1) settings delete global device_idle_constants ;;
-    2) settings put global device_idle_constants "inactive_to=120000,sensing_to=0,locating_to=0,motion_inactive_to=120000,idle_after_inactive_to=0,light_after_inactive_to=60000" ;;
-    3) settings put global device_idle_constants "inactive_to=30000,sensing_to=0,locating_to=0,motion_inactive_to=30000,idle_after_inactive_to=0,light_after_inactive_to=15000,idle_pending_to=30000,max_idle_pending_to=60000" ;;
+    1) sdel global device_idle_constants ;;
+    2) sput global device_idle_constants "inactive_to=120000,sensing_to=0,locating_to=0,motion_inactive_to=120000,idle_after_inactive_to=0,light_after_inactive_to=60000" ;;
+    3) sput global device_idle_constants "inactive_to=30000,sensing_to=0,locating_to=0,motion_inactive_to=30000,idle_after_inactive_to=0,light_after_inactive_to=15000,idle_pending_to=30000,max_idle_pending_to=60000" ;;
   esac
 }
 
@@ -35,7 +36,7 @@ build_protected() {
     for r in SMS DIALER HOME ASSISTANT; do
       cmd role get-role-holders --user 0 android.app.role.$r 2>/dev/null
     done
-    settings get secure default_input_method 2>/dev/null | cut -d/ -f1
+    sget secure default_input_method 2>/dev/null | cut -d/ -f1
   } | tr -d '\r' | sort -u > $PROT
 }
 
@@ -49,24 +50,24 @@ full_setup() {
     log "kernel quiet"
   fi
 
-  settings put global wifi_scan_always_enabled 0
-  settings put global ble_scan_always_enabled 0
-  settings put global app_standby_enabled 1
-  settings put global adaptive_battery_management_enabled 1
-  settings put global network_recommendations_enabled 0
-  settings put global wifi_networks_available_notification_on 0
+  sput global wifi_scan_always_enabled 0
+  sput global ble_scan_always_enabled 0
+  sput global app_standby_enabled 1
+  sput global adaptive_battery_management_enabled 1
+  sput global network_recommendations_enabled 0
+  sput global wifi_networks_available_notification_on 0
 
   cmd deviceidle enable deep >> $LOG 2>&1
   cmd deviceidle enable light >> $LOG 2>&1
   set_doze "$(eff_profile)"
   if [ "${REFRESH_CAP:-0}" -gt 0 ] 2>/dev/null; then
-    settings put system peak_refresh_rate "$REFRESH_CAP"
-    settings put system min_refresh_rate 60
+    sput system peak_refresh_rate "$REFRESH_CAP"
+    sput system min_refresh_rate 60
     log "refresh rate capped at ${REFRESH_CAP}Hz (may be ignored by ColorOS)"
   fi
 
   if [ "$FREEZER" = "1" ]; then
-    settings put global cached_apps_freezer enabled
+    sput global cached_apps_freezer enabled
     device_config put activity_manager_native_boot use_freezer true 2>/dev/null
   fi
 
@@ -81,12 +82,15 @@ full_setup() {
       feedback.LegacyBugReportService clearcut.uploader.UploadTaskService \
       mdm.receivers.MdmDeviceAdminReceiver
     do pm disable "$G/com.google.android.gms.$c" >/dev/null 2>&1; done
-    log "gms components disabled"
+    log "gms probe: $(pm disable "$G/com.google.android.gms.analytics.AnalyticsService" 2>&1 | head -c 90)"
   fi
 
   if [ "$OPLUS_TELEMETRY" = "1" ]; then
     for p in com.oplus.statistics.rom com.coloros.activation com.oplus.logkit com.oplus.dmp com.oplus.crashbox; do
-      pm path "$p" >/dev/null 2>&1 && pm disable-user --user 0 "$p" >/dev/null 2>&1 && log "disabled $p"
+      pm path "$p" >/dev/null 2>&1 || continue
+      out=$(pm disable-user --user 0 "$p" 2>&1)
+      if pm list packages -d 2>/dev/null | grep -qx "package:$p"; then log "disabled $p"
+      else log "could NOT disable $p: $(echo "$out" | head -c 80)"; fi
     done
   fi
 }
@@ -100,7 +104,12 @@ apply_limits() {
       grep -qx "$pkg" $PROT && continue
       am set-standby-bucket "$pkg" $BUCKET >/dev/null 2>&1
     done
-    log "auto-limited 3rd-party apps -> $BUCKET"
+    LL=/data/local/tmp/op15_limitlog; now=$(date +%s)
+    if [ ! -f $LL ] || [ $(( now - $(cat $LL 2>/dev/null || echo 0) )) -ge 3600 ]; then
+      echo $now > $LL
+      smp=$(pm list packages -3 | cut -d: -f2 | tr -d '\r' | grep -vxFf $PROT | head -1)
+      log "auto-limited 3rd-party apps -> $BUCKET (sample $smp: bucket $(am get-standby-bucket "$smp" 2>&1 | head -c 40))"
+    fi
   fi
   for pkg in $(clean $CFGDIR/apps.txt); do
     pm path "$pkg" >/dev/null 2>&1 || continue

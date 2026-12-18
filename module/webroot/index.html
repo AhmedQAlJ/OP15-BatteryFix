@@ -133,7 +133,7 @@ const T = {
   f_AUTO_PROTECT:'Auto-protect chat/call/alarm apps', d_AUTO_PROTECT:'Learns apps that post high-priority notifications',
   f_REFRESH_CAP:'Screen refresh cap (Hz, 0 = off)', d_REFRESH_CAP:'Some ROMs ignore this',
   f_HISTORY:'Record battery history', f_GMS_CLEANUP:'Disable Google analytics components', f_OPLUS_TELEMETRY:'Disable ColorOS telemetry apps (OnePlus/OPPO/realme)',
-  f_FREEZER:'Cached app freezer', f_KERNEL_QUIET:'Silence kernel logging'
+  f_FREEZER:'Cached app freezer (AOSP; ColorOS has its own)', f_KERNEL_QUIET:'Silence kernel logging'
  },
  ar: {
   title:'موفّر البطارية', profile:'البروفايل', features:'الخيارات',
@@ -177,7 +177,7 @@ const FEATURES = [
   ['AUTO_PROTECT','c'], ['REFRESH_CAP','n',0,144], ['HISTORY','c'], ['GMS_CLEANUP','c'], ['OPLUS_TELEMETRY','c'], ['FREEZER','c'], ['KERNEL_QUIET','c']
 ];
 const KEYS = ['PROFILE', ...FEATURES.map(f => f[0])];
-const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', ALERT:'1', ALERT_MAH:'20', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', NIGHT_MODE:'0', NIGHT_START:'0', NIGHT_END:'6', AUTO_PROTECT:'1', REFRESH_CAP:'0', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'1', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
+const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', ALERT:'1', ALERT_MAH:'20', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', NIGHT_MODE:'0', NIGHT_START:'0', NIGHT_END:'6', AUTO_PROTECT:'1', REFRESH_CAP:'0', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'0', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
 let cfg = {};
 
 (function buildFeatures() {

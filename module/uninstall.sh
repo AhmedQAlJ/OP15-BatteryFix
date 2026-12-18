@@ -1,15 +1,16 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
 CFGDIR=/data/adb/op15_battery_fix
+. $MODDIR/lib.sh
 cmd deviceidle unforce >/dev/null 2>&1
 rm -f /data/local/tmp/op15_screenoff_ticks /data/local/tmp/op15_night_active
-settings delete system peak_refresh_rate
-settings delete system min_refresh_rate
-settings delete global wifi_scan_always_enabled
-settings delete global ble_scan_always_enabled
-settings delete global device_idle_constants
-settings delete global network_recommendations_enabled
-settings delete global wifi_networks_available_notification_on
+sdel system peak_refresh_rate
+sdel system min_refresh_rate
+sdel global wifi_scan_always_enabled
+sdel global ble_scan_always_enabled
+sdel global device_idle_constants
+sdel global network_recommendations_enabled
+sdel global wifi_networks_available_notification_on
 for pkg in $(pm list packages -3 | cut -d: -f2 | tr -d '\r'); do
   am set-standby-bucket "$pkg" active >/dev/null 2>&1
   cmd appops set "$pkg" RUN_IN_BACKGROUND default >/dev/null 2>&1

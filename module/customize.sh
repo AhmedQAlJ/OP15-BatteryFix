@@ -22,6 +22,8 @@ grep -q '^FORCE_DOZE=' $CFGDIR/config.conf || printf 'FORCE_DOZE=0\nFORCE_DOZE_D
 grep -q '^HISTORY=' $CFGDIR/config.conf || echo 'HISTORY=1' >> $CFGDIR/config.conf
 grep -q '^NIGHT_MODE=' $CFGDIR/config.conf || printf 'NIGHT_MODE=0\nNIGHT_START=0\nNIGHT_END=6\nAUTO_PROTECT=1\nREFRESH_CAP=0\n' >> $CFGDIR/config.conf
 grep -q '^ALERT=' $CFGDIR/config.conf || printf 'ALERT=1\nALERT_MAH=20\n' >> $CFGDIR/config.conf
+# v3.1: AOSP cached-app freezer off by default (ColorOS has its own; avoids binder problems)
+[ -f $CFGDIR/.v31 ] || { sed -i "s/^FREEZER=1/FREEZER=0/" $CFGDIR/config.conf; touch $CFGDIR/.v31; ui_print "- Freezer option set to off (can be re-enabled in settings)"; }
 ui_print "- Settings: open the module's settings page in KernelSU"
 ui_print "- Files: $CFGDIR (survive updates)"
 ui_print "- Reboot to apply"
