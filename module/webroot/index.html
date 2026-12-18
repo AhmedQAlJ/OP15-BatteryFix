@@ -5,195 +5,266 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Battery Fix</title>
 <style>
-  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --fg:#14171a; --mut:#6b7280; --acc:#2563eb; --bd:#e5e7eb; --warn:#d97706; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --fg:#e8eaed; --mut:#9aa0a6; --acc:#6ea0ff; --bd:#2a2e36; --warn:#f0a53a; } }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:16px 16px 80px; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui,sans-serif; }
+  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --fg:#14171a; --mut:#6b7280; --acc:#2563eb; --accbg:#2563eb18; --bd:#e5e7eb; --warn:#d97706; --ok:#16a34a; --bad:#dc2626; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --fg:#e8eaed; --mut:#9aa0a6; --acc:#6ea0ff; --accbg:#6ea0ff1f; --bd:#2a2e36; --warn:#f0a53a; --ok:#4ade80; --bad:#f87171; } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; padding:14px 14px 150px; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui,sans-serif; }
   h1 { font-size:20px; margin:0; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  h3 { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mut); margin:14px 0 4px; }
   .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-  .card { background:var(--card); border:1px solid var(--bd); border-radius:14px; padding:14px; margin-bottom:12px; }
-  .card h2 { font-size:15px; margin:0 0 8px; }
-  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; min-height:44px; }
+  .row + .row { border-top:1px solid var(--bd); }
   .mut { color:var(--mut); font-size:13px; }
-  select, input[type=number], input[type=search], textarea { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--bd); border-radius:10px; padding:8px; font:inherit; }
-  input[type=number] { width:90px; }
-  input[type=search] { margin:8px 0; }
+  select, input[type=number], input[type=search], textarea { width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--bd); border-radius:12px; padding:10px; font:inherit; }
+  input[type=number] { width:84px; text-align:center; }
+  input[type=search] { margin:6px 0 8px; }
   textarea { min-height:90px; font-family:ui-monospace,monospace; font-size:13px; }
-  input[type=checkbox] { width:22px; height:22px; accent-color:var(--acc); flex:none; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:10px 14px; font:inherit; font-weight:600; margin:4px 6px 0 0; }
+  input[type=checkbox] { appearance:none; -webkit-appearance:none; width:46px; height:28px; border-radius:14px; background:var(--bd); position:relative; flex:none; transition:background .15s; }
+  input[type=checkbox]::after { content:''; position:absolute; top:3px; inset-inline-start:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:inset-inline-start .15s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  input[type=checkbox]:checked { background:var(--acc); }
+  input[type=checkbox]:checked::after { inset-inline-start:21px; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:12px; padding:11px 14px; font:inherit; font-weight:600; margin:4px 6px 0 0; min-height:44px; }
   button.sec { background:transparent; color:var(--acc); border:1px solid var(--acc); }
-  button.sm { padding:6px 10px; font-size:13px; margin:0 0 0 4px; }
+  button.sm { padding:6px 10px; font-size:13px; margin:0 0 0 4px; min-height:34px; border-radius:10px; }
   button.on { background:var(--acc); color:#fff; border:1px solid var(--acc); }
   button.warn { background:transparent; color:var(--warn); border:1px solid var(--warn); }
-  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:var(--bg); padding:10px; border-radius:10px; max-height:300px; overflow:auto; }
-  .app { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--bd); }
-  .app img, .ph { width:40px; height:40px; border-radius:10px; flex:none; background:var(--bg); }
+  button.ghost { background:transparent; color:var(--mut); border:0; padding:4px 8px; min-height:30px; }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:var(--bg); padding:10px; border-radius:10px; max-height:300px; overflow:auto; margin:6px 0; font-family:ui-monospace,monospace; }
+  pre.cmd { border-inline-start:3px solid var(--acc); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .chip { border:1px solid var(--bd); background:transparent; color:var(--fg); border-radius:16px; padding:5px 12px; min-height:32px; font-size:13px; font-weight:500; margin:0; }
+  .chip.on { background:var(--accbg); color:var(--acc); border-color:var(--acc); }
+  .stat { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .stat div { background:var(--bg); border-radius:12px; padding:10px; }
+  .stat b { display:block; font-size:18px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-inline-end:6px; background:var(--mut); }
+  .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+  .radio { display:block; border:1px solid var(--bd); border-radius:14px; padding:10px 12px; margin:6px 0; cursor:pointer; }
+  .radio.on { border-color:var(--acc); background:var(--accbg); }
+  .radio b { display:block; }
+  .app { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--bd); }
+  .app img, .ph { width:42px; height:42px; border-radius:11px; flex:none; background:var(--bg); }
   .ph { display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--mut); }
   .app .nm { flex:1; min-width:0; cursor:pointer; }
   .app .nm b { display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .app .nm span { display:block; font-size:11px; color:var(--mut); word-break:break-all; }
   .tag { display:inline; font-size:11px; border-radius:8px; padding:1px 6px; margin-inline-start:4px; background:var(--bd); font-weight:400; }
+  .log { border-bottom:1px solid var(--bd); padding:8px 0; }
+  .log .h { display:flex; justify-content:space-between; gap:8px; font-weight:600; font-size:14px; }
+  .badge { font-size:11px; border-radius:8px; padding:1px 7px; font-weight:600; }
+  .badge.ok { background:#16a34a22; color:var(--ok); } .badge.bad { background:#dc262622; color:var(--bad); }
   details summary { cursor:pointer; font-weight:600; }
-  #sheet { position:fixed; inset:auto 0 0 0; background:var(--card); border-top:1px solid var(--bd); border-radius:18px 18px 0 0; padding:16px; box-shadow:0 -8px 24px rgba(0,0,0,.25); max-height:75vh; overflow:auto; }
-  #sheet[hidden] { display:none; }
-  .kv { display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-bottom:1px dashed var(--bd); font-size:14px; }
-  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:9; }
+  #sheet, #dlg { position:fixed; inset:auto 0 0 0; background:var(--card); border-top:1px solid var(--bd); border-radius:20px 20px 0 0; padding:16px; box-shadow:0 -8px 24px rgba(0,0,0,.3); max-height:80vh; overflow:auto; z-index:20; }
+  #dlg { z-index:30; }
+  #sheet[hidden], #dlg[hidden] { display:none; }
+  .kv { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px dashed var(--bd); font-size:14px; }
+  #savebar { position:fixed; inset-inline:12px; bottom:70px; background:var(--acc); color:#fff; border-radius:16px; padding:8px 8px 8px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; box-shadow:0 6px 20px rgba(0,0,0,.3); z-index:10; }
+  #savebar[hidden] { display:none; }
+  #savebar button { background:#fff; color:var(--acc); margin:0; }
+  #nav { position:fixed; inset-inline:0; bottom:0; display:flex; background:var(--card); border-top:1px solid var(--bd); z-index:11; }
+  #nav button { flex:1; background:transparent; color:var(--mut); border-radius:0; margin:0; padding:10px 4px 12px; font-size:12px; min-height:56px; }
+  #nav button.on { color:var(--acc); background:var(--accbg); }
+  #toast { position:fixed; bottom:132px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:40; max-width:90vw; text-align:center; }
   #toast.on { opacity:1; }
 </style>
 </head>
 <body>
 <div class="top"><h1 data-i18n="title"></h1><button id="langBtn" class="sec sm"></button></div>
 
-<div class="card">
-  <h2 data-i18n="profile"></h2>
-  <select id="PROFILE">
-    <option value="1" data-i18n="p1"></option>
-    <option value="2" data-i18n="p2"></option>
-    <option value="3" data-i18n="p3"></option>
-  </select>
-</div>
+<!-- ============ HOME ============ -->
+<section id="tab_home">
+  <div class="card">
+    <h2 data-i18n="status"></h2>
+    <div class="stat" id="statBox"></div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="alerts"></h2>
+    <div class="mut" data-i18n="alertsHint"></div>
+    <div id="alertList"></div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="history"></h2>
+    <div class="mut" id="histInfo"></div>
+    <svg id="chart" viewBox="0 0 300 100" width="100%" height="110" preserveAspectRatio="none" style="background:var(--bg);border-radius:12px"></svg>
+  </div>
+  <div class="card">
+    <h2 data-i18n="drainers"></h2>
+    <div class="mut" data-i18n="drainersHint"></div>
+    <div id="drainers"></div>
+    <button id="loadDrain" class="sec" data-i18n="refresh"></button>
+  </div>
+</section>
 
-<div class="card">
-  <h2 data-i18n="features"></h2>
-  <div id="featureList"></div>
-</div>
+<!-- ============ APPS ============ -->
+<section id="tab_apps" hidden>
+  <div class="card">
+    <div class="mut" data-i18n="appsHint"></div>
+    <input type="search" id="q">
+    <div class="chips" id="filters"></div>
+    <div id="appList"></div>
+    <details style="margin-top:10px"><summary data-i18n="advanced"></summary>
+      <div class="mut" style="margin-top:8px" data-i18n="myKeepTxt"></div>
+      <textarea id="whitelist"></textarea>
+      <div class="mut" style="margin-top:8px" data-i18n="myRestrictTxt"></div>
+      <textarea id="apps"></textarea>
+    </details>
+  </div>
+</section>
 
-<div class="card" id="alertsCard">
-  <h2 data-i18n="alerts"></h2>
-  <div class="mut" data-i18n="alertsHint"></div>
-  <div id="alertList"></div>
-</div>
+<!-- ============ SETTINGS ============ -->
+<section id="tab_settings" hidden>
+  <div class="card">
+    <h2 data-i18n="profile"></h2>
+    <div id="profileBox"></div>
+  </div>
+  <div class="card" id="featureBox"></div>
+</section>
 
-<div class="card">
-  <h2 data-i18n="apps"></h2>
-  <div class="mut" data-i18n="appsHint"></div>
-  <input type="search" id="q">
-  <div id="appList"></div>
-  <details style="margin-top:10px"><summary data-i18n="advanced"></summary>
-    <div class="mut" style="margin-top:8px" data-i18n="myKeepTxt"></div>
-    <textarea id="whitelist"></textarea>
-    <div class="mut" style="margin-top:8px" data-i18n="myRestrictTxt"></div>
-    <textarea id="apps"></textarea>
-  </details>
-</div>
+<!-- ============ TOOLS ============ -->
+<section id="tab_tools" hidden>
+  <div class="card">
+    <h2 data-i18n="tools"></h2>
+    <div class="mut" data-i18n="toolsHint"></div>
+    <button id="apply" data-i18n="apply"></button>
+    <button id="report" class="sec" data-i18n="report"></button>
+    <button id="log" class="sec" data-i18n="log"></button>
+    <button id="doctor" class="sec" data-i18n="doctor"></button>
+    <button id="mkreport" class="sec" data-i18n="mkreport"></button>
+    <button id="backup" class="sec" data-i18n="backup"></button>
+    <button id="restore" class="warn" data-i18n="restore"></button>
+    <pre id="out" hidden></pre>
+  </div>
+  <div class="card">
+    <div class="row"><span><span data-i18n="askConfirm"></span><br><span class="mut" data-i18n="askConfirmD"></span></span><input type="checkbox" id="askConfirm"></div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="activity"></h2>
+    <div class="mut" data-i18n="activityHint"></div>
+    <div id="activity"></div>
+  </div>
+</section>
 
-<div class="card">
-  <h2 data-i18n="history"></h2>
-  <div class="mut" id="histInfo"></div>
-  <svg id="chart" viewBox="0 0 300 100" width="100%" height="110" preserveAspectRatio="none" style="background:var(--bg);border-radius:10px"></svg>
-</div>
-
-<div class="card">
-  <h2 data-i18n="drainers"></h2>
-  <div class="mut" data-i18n="drainersHint"></div>
-  <div id="drainers"></div>
-  <button id="loadDrain" class="sec" data-i18n="refresh"></button>
-</div>
-
-<div class="card">
-  <button id="save" data-i18n="save"></button>
-  <button id="apply" class="sec" data-i18n="apply"></button>
-  <button id="report" class="sec" data-i18n="report"></button>
-  <button id="log" class="sec" data-i18n="log"></button>
-  <button id="doctor" class="sec" data-i18n="doctor"></button>
-  <button id="mkreport" class="sec" data-i18n="mkreport"></button>
-  <button id="backup" class="sec" data-i18n="backup"></button>
-  <button id="restore" class="sec" data-i18n="restore"></button>
-  <pre id="out" hidden></pre>
-</div>
-
+<div id="savebar" hidden><span data-i18n="unsaved"></span><span><button id="saveBtn" data-i18n="save"></button></span></div>
+<div id="nav"></div>
 <div id="sheet" hidden></div>
+<div id="dlg" hidden></div>
 <div id="toast"></div>
 
 <script>
 const DIR = '/data/adb/op15_battery_fix';
 const MOD = '/data/adb/modules/op15_battery_fix';
 const VALID = /^[A-Za-z0-9_.]+$/;
+const $ = id => document.getElementById(id);
 
-// ---------- strings ----------
+// ================= strings =================
 const T = {
  en: {
-  title:'Battery Fix', profile:'Profile', features:'Features',
-  p1:'1 - Mild (no notification delay)', p2:'2 - Balanced (recommended)', p3:'3 - Aggressive (best battery)',
+  title:'Battery Fix', tabHome:'Home', tabApps:'Apps', tabSettings:'Settings', tabTools:'Tools',
+  status:'Status', battery:'Battery', service:'Service', svcOn:'running', svcOff:'not running - reboot', lastApply:'Last applied', never:'not yet', version:'Version', profile:'Profile',
+  p1:'1 - Mild', p1d:'Radio scans and log cleanup only. No notification delay.',
+  p2:'2 - Balanced (recommended)', p2d:'Adds lower standby priority for apps you do not use.',
+  p3:'3 - Aggressive', p3d:'Adds fast Doze and restricted standby. Notifications from unprotected apps may be delayed.',
   alerts:'Drain alerts', alertsHint:'Apps that used a lot of battery while the screen was off. Tap an app for details.', noAlerts:'No alerts yet.',
-  apps:'Apps', appsHint:'Keep = never limit (my list). Restrict = hard-limit in background (my list). Press Save after. Community lists are applied automatically and updated with the module.',
+  appsHint:'Keep = never limit (my list). Restrict = hard-limit in the background (my list). Community lists are applied automatically and update with the module.',
   advanced:'Advanced: edit my lists as text', myKeepTxt:'My protected apps (one package per line)', myRestrictTxt:'My restricted apps (one package per line)',
-  history:'Battery history', drainers:'Top drainers', drainersHint:'Since last reset (module resets at boot).', refresh:'Refresh list',
-  save:'Save', apply:'Save & apply now', report:'Drain report', log:'Show log', doctor:'Health check', mkreport:'Create report file', backup:'Backup settings', restore:'Restore settings',
+  history:'Battery history', drainers:'Top drainers', drainersHint:'Since last reset (the module resets at boot).', refresh:'Refresh',
+  save:'Save', unsaved:'Unsaved changes', saved:'Saved', pressSave:'Not saved yet - press Save',
+  tools:'Tools', toolsHint:'Every button shows the exact command first and the result afterwards.',
+  apply:'Save & apply now', report:'Drain report', log:'Show log', doctor:'Health check', mkreport:'Create report file', backup:'Backup settings', restore:'Restore settings',
+  askConfirm:'Ask before running risky commands', askConfirmD:'Shows the exact command and waits for your OK (force stop, apply, restore).',
+  activity:'Activity', activityHint:'Everything this page ran, with the exact command and its result.', noActivity:'Nothing yet.',
+  willRun:'This will run:', run:'Run', cancel:'Cancel', ok:'OK', failed:'Failed', exit:'exit code', took:'took',
   keep:'Keep', restrict:'Restrict', search:'Search apps', loading:'Loading...', noApps:'No apps found.', noData:'No data yet.',
-  saved:'Saved', pressSave:'Press Save to keep the change', applying:'Applying...', applied:'Applied',
+  fAll:'All', fRestricted:'Restricted', fKept:'Kept', fSuggested:'Suggested', fAuto:'Auto-protected',
   tagAuto:'auto-protected', tagCommunity:'protected (community)', tagSuggest:'suggested',
   notEnough:'Not enough data yet (one point every 15 min).', lastH:'Last {h} h: {a}% -> {b}%', offDrain:' | screen-off drain: {r} %/h',
-  d_bucket:'Standby bucket', d_bg:'Background allowed', d_wakelock:'Wakelocks', d_drain24:'Drain, last 24 h (mAh)', d_alerts:'Alerts', d_events:'Recent module actions', forceStop:'Force stop', close:'Close', stopped:'Stopped',
+  d_bucket:'Standby bucket', d_bg:'Background allowed', d_wakelock:'Wakelocks', d_drain24:'Drain, last 24 h (mAh)', d_alerts:'Alerts', d_events:'Recent module actions',
+  forceStop:'Force stop', close:'Close', stopped:'Stopped', whatItDoes:'What these buttons run', cmdInfo:'Commands', hideCmd:'Hide',
+  g_limits:'App limits', g_sleep:'Sleep & Doze', g_clean:'Cleanup', g_display:'Display & history', g_other:'Other',
   f_AUTO_LIMIT_APPS:'Auto-limit third-party apps', d_AUTO_LIMIT_APPS:'Lowers standby priority of every app except protected ones',
   f_WATCHDOG:'Wakelock watchdog', d_WATCHDOG:'Stops apps holding a job wakelock too long', f_WATCHDOG_MIN:'Watchdog threshold (minutes)',
   f_ALERT:'Drain alerts', d_ALERT:'Notify when an app drains a lot with the screen off', f_ALERT_MAH:'Alert above (mAh per hour)',
+  f_AUTO_PROTECT:'Auto-protect chat/call/alarm apps', d_AUTO_PROTECT:'Learns apps that post high-priority notifications',
   f_FORCE_DOZE:'Force deep Doze when screen is off', d_FORCE_DOZE:'Saves the most overnight; batches normal notifications', f_FORCE_DOZE_DELAY:'...after (minutes screen off)',
   f_NIGHT_MODE:'Night mode (aggressive at night)', f_NIGHT_START:'Night starts (hour 0-23)', f_NIGHT_END:'Night ends (hour 0-23)',
-  f_AUTO_PROTECT:'Auto-protect chat/call/alarm apps', d_AUTO_PROTECT:'Learns apps that post high-priority notifications',
-  f_REFRESH_CAP:'Screen refresh cap (Hz, 0 = off)', d_REFRESH_CAP:'Some ROMs ignore this',
-  f_HISTORY:'Record battery history', f_GMS_CLEANUP:'Disable Google analytics components', f_OPLUS_TELEMETRY:'Disable ColorOS telemetry apps (OnePlus/OPPO/realme)',
-  f_FREEZER:'Cached app freezer (AOSP; ColorOS has its own)', f_KERNEL_QUIET:'Silence kernel logging'
+  f_GMS_CLEANUP:'Disable Google analytics components', f_OPLUS_TELEMETRY:'Disable ColorOS telemetry apps (OnePlus/OPPO/realme)',
+  f_REFRESH_CAP:'Screen refresh cap (Hz, 0 = off)', d_REFRESH_CAP:'Some ROMs ignore this', f_HISTORY:'Record battery history',
+  f_FREEZER:'Cached app freezer', d_FREEZER:'AOSP freezer; ColorOS has its own', f_KERNEL_QUIET:'Silence kernel logging'
  },
  ar: {
-  title:'موفّر البطارية', profile:'البروفايل', features:'الخيارات',
-  p1:'1 - خفيف (بدون تأخير إشعارات)', p2:'2 - متوازن (موصى به)', p3:'3 - قوي (أفضل توفير)',
+  title:'موفّر البطارية', tabHome:'الرئيسية', tabApps:'التطبيقات', tabSettings:'الإعدادات', tabTools:'الأدوات',
+  status:'الحالة', battery:'البطارية', service:'الخدمة', svcOn:'تشتغل', svcOff:'ما تشتغل - أعد التشغيل', lastApply:'آخر تطبيق', never:'لحد الآن لا', version:'الإصدار', profile:'البروفايل',
+  p1:'1 - خفيف', p1d:'إيقاف فحص الراديو وتنظيف السجلات فقط. بدون تأخير إشعارات.',
+  p2:'2 - متوازن (موصى به)', p2d:'يضيف خفض أولوية التطبيقات اللي ما تستخدمها.',
+  p3:'3 - قوي', p3d:'يضيف Doze سريع وتقييد قوي. إشعارات التطبيقات غير المحمية ممكن تتأخر.',
   alerts:'تنبيهات الاستنزاف', alertsHint:'تطبيقات استهلكت بطارية كثير والشاشة مطفية. اضغط على التطبيق للتفاصيل.', noAlerts:'ماكو تنبيهات لحد الآن.',
-  apps:'التطبيقات', appsHint:'حماية = ما يتقيّد أبداً (قائمتي). تقييد = تقييد قوي بالخلفية (قائمتي). اضغط حفظ بعدها. القوائم المجتمعية تنطبق تلقائياً وتتحدث مع الموديول.',
+  appsHint:'حماية = ما يتقيّد أبداً (قائمتي). تقييد = تقييد قوي بالخلفية (قائمتي). القوائم المجتمعية تنطبق تلقائياً وتتحدث مع الموديول.',
   advanced:'متقدم: تعديل قوائمي كنص', myKeepTxt:'تطبيقاتي المحمية (حزمة بكل سطر)', myRestrictTxt:'تطبيقاتي المقيّدة (حزمة بكل سطر)',
-  history:'سجل البطارية', drainers:'أكثر التطبيقات استهلاكاً', drainersHint:'من آخر تصفير (الموديول يصفّر عند الإقلاع).', refresh:'تحديث القائمة',
-  save:'حفظ', apply:'حفظ وتطبيق الآن', report:'تقرير الاستنزاف', log:'عرض السجل', doctor:'فحص الصحة', mkreport:'إنشاء ملف تقرير', backup:'نسخ احتياطي', restore:'استعادة الإعدادات',
+  history:'سجل البطارية', drainers:'أكثر التطبيقات استهلاكاً', drainersHint:'من آخر تصفير (الموديول يصفّر عند الإقلاع).', refresh:'تحديث',
+  save:'حفظ', unsaved:'تغييرات غير محفوظة', saved:'انحفظ', pressSave:'ما انحفظ بعد - اضغط حفظ',
+  tools:'الأدوات', toolsHint:'كل زر يعرض الأمر الفعلي قبل التنفيذ والنتيجة بعده.',
+  apply:'حفظ وتطبيق الآن', report:'تقرير الاستنزاف', log:'عرض السجل', doctor:'فحص الصحة', mkreport:'إنشاء ملف تقرير', backup:'نسخ احتياطي', restore:'استعادة الإعدادات',
+  askConfirm:'اسألني قبل تشغيل الأوامر الحساسة', askConfirmD:'يعرض الأمر الفعلي وينتظر موافقتك (إيقاف إجباري، تطبيق، استعادة).',
+  activity:'النشاط', activityHint:'كل شي شغّلته هالصفحة، مع الأمر الفعلي ونتيجته.', noActivity:'ماكو شي لحد الآن.',
+  willRun:'راح يشغّل:', run:'شغّل', cancel:'إلغاء', ok:'نجح', failed:'فشل', exit:'رمز الخروج', took:'استغرق',
   keep:'حماية', restrict:'تقييد', search:'بحث عن تطبيق', loading:'جاري التحميل...', noApps:'ماكو تطبيقات.', noData:'ماكو بيانات بعد.',
-  saved:'انحفظ', pressSave:'اضغط حفظ لتثبيت التغيير', applying:'جاري التطبيق...', applied:'تم التطبيق',
+  fAll:'الكل', fRestricted:'المقيّدة', fKept:'المحمية', fSuggested:'المقترحة', fAuto:'حماية تلقائية',
   tagAuto:'محمي تلقائياً', tagCommunity:'محمي (مجتمعي)', tagSuggest:'مقترح تقييده',
   notEnough:'البيانات ما تكفي بعد (نقطة كل 15 دقيقة).', lastH:'آخر {h} ساعة: {a}% ← {b}%', offDrain:' | استهلاك والشاشة مطفية: {r} %/ساعة',
-  d_bucket:'فئة الاستعداد (Standby)', d_bg:'السماح بالخلفية', d_wakelock:'Wakelocks', d_drain24:'الاستهلاك آخر 24 ساعة (mAh)', d_alerts:'التنبيهات', d_events:'آخر إجراءات الموديول', forceStop:'إيقاف إجباري', close:'إغلاق', stopped:'تم الإيقاف',
+  d_bucket:'فئة الاستعداد (Standby)', d_bg:'السماح بالخلفية', d_wakelock:'Wakelocks', d_drain24:'الاستهلاك آخر 24 ساعة (mAh)', d_alerts:'التنبيهات', d_events:'آخر إجراءات الموديول',
+  forceStop:'إيقاف إجباري', close:'إغلاق', stopped:'تم الإيقاف', whatItDoes:'شنو تشغّل هالأزرار', cmdInfo:'الأوامر', hideCmd:'إخفاء',
+  g_limits:'تقييد التطبيقات', g_sleep:'النوم و Doze', g_clean:'التنظيف', g_display:'الشاشة والسجل', g_other:'أخرى',
   f_AUTO_LIMIT_APPS:'تقييد تلقائي لتطبيقات الطرف الثالث', d_AUTO_LIMIT_APPS:'يخفّض أولوية كل التطبيقات ما عدا المحمية',
   f_WATCHDOG:'حارس wakelocks', d_WATCHDOG:'يوقف التطبيق اللي يمسك wakelock مدة طويلة', f_WATCHDOG_MIN:'حد الحارس (دقائق)',
   f_ALERT:'تنبيهات الاستنزاف', d_ALERT:'يبلّغك إذا تطبيق استهلك كثير والشاشة مطفية', f_ALERT_MAH:'نبّه فوق (mAh بالساعة)',
+  f_AUTO_PROTECT:'حماية تلقائية لتطبيقات الرسائل والمكالمات والمنبهات', d_AUTO_PROTECT:'يتعلم التطبيقات اللي ترسل إشعارات مهمة',
   f_FORCE_DOZE:'Doze عميق قسري عند إطفاء الشاشة', d_FORCE_DOZE:'أكثر توفير بالليل؛ إشعارات التطبيقات العادية تتجمع', f_FORCE_DOZE_DELAY:'...بعد (دقائق إطفاء)',
   f_NIGHT_MODE:'الوضع الليلي (قوي بالليل)', f_NIGHT_START:'بداية الليل (ساعة 0-23)', f_NIGHT_END:'نهاية الليل (ساعة 0-23)',
-  f_AUTO_PROTECT:'حماية تلقائية لتطبيقات الرسائل والمكالمات والمنبهات', d_AUTO_PROTECT:'يتعلم التطبيقات اللي ترسل إشعارات مهمة',
-  f_REFRESH_CAP:'تحديد معدل تحديث الشاشة (Hz، 0 = إيقاف)', d_REFRESH_CAP:'بعض الأنظمة تتجاهله',
-  f_HISTORY:'تسجيل سجل البطارية', f_GMS_CLEANUP:'تعطيل مكونات تحليلات جوجل', f_OPLUS_TELEMETRY:'تعطيل تطبيقات القياس بـ ColorOS (OnePlus/OPPO/realme)',
-  f_FREEZER:'تجميد التطبيقات المخزنة', f_KERNEL_QUIET:'إسكات سجلات الكيرنل'
+  f_GMS_CLEANUP:'تعطيل مكونات تحليلات جوجل', f_OPLUS_TELEMETRY:'تعطيل تطبيقات القياس بـ ColorOS (OnePlus/OPPO/realme)',
+  f_REFRESH_CAP:'تحديد معدل تحديث الشاشة (Hz، 0 = إيقاف)', d_REFRESH_CAP:'بعض الأنظمة تتجاهله', f_HISTORY:'تسجيل سجل البطارية',
+  f_FREEZER:'تجميد التطبيقات المخزنة', d_FREEZER:'تجميد AOSP؛ ColorOS عنده نظام خاص', f_KERNEL_QUIET:'إسكات سجلات الكيرنل'
  }
 };
 let lang = 'en';
 try { lang = localStorage.getItem('lang') || (navigator.language || 'en').slice(0, 2); } catch (e) { lang = (navigator.language || 'en').slice(0, 2); }
 if (!T[lang]) lang = 'en';
 const t = (k, v) => { let s = (T[lang][k] ?? T.en[k] ?? k); if (v) Object.keys(v).forEach(x => { s = s.replace('{' + x + '}', v[x]); }); return s; };
-function applyLang() {
-  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
-  document.getElementById('q').placeholder = t('search');
-  document.getElementById('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
-}
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
-// ---------- config ----------
-const FEATURES = [
-  ['AUTO_LIMIT_APPS','c'], ['WATCHDOG','c'], ['WATCHDOG_MIN','n',3,120], ['ALERT','c'], ['ALERT_MAH','n',5,200],
-  ['FORCE_DOZE','c'], ['FORCE_DOZE_DELAY','n',5,120], ['NIGHT_MODE','c'], ['NIGHT_START','n',0,23], ['NIGHT_END','n',0,23],
-  ['AUTO_PROTECT','c'], ['REFRESH_CAP','n',0,144], ['HISTORY','c'], ['GMS_CLEANUP','c'], ['OPLUS_TELEMETRY','c'], ['FREEZER','c'], ['KERNEL_QUIET','c']
+// ================= what each option runs (shown to the user) =================
+const CMDS = {
+  AUTO_LIMIT_APPS: 'am set-standby-bucket <pkg> rare        # profile 2\nam set-standby-bucket <pkg> restricted  # profile 3 / night\n(for every 3rd-party app not protected; repeated every 30 min)',
+  WATCHDOG: 'am force-stop <pkg>\ncmd appops set <pkg> RUN_ANY_IN_BACKGROUND ignore\nam set-standby-bucket <pkg> restricted\n(only for unprotected apps holding a job wakelock > threshold; checked every 5 min)',
+  ALERT: 'dumpsys batterystats --checkin     # read-only\ncmd notification post -t "Battery drain: <pkg>" ...',
+  AUTO_PROTECT: 'dumpsys notification --noredact   # read-only; apps with importance 4/5 are added to learned.txt',
+  FORCE_DOZE: 'cmd deviceidle force-idle   # after the screen was off N min, not charging\ncmd deviceidle unforce      # when the screen is on again',
+  NIGHT_MODE: 'settings put global device_idle_constants "inactive_to=30000,..."\nam set-standby-bucket <pkg> restricted   # during the night window only',
+  GMS_CLEANUP: 'pm disable com.google.android.gms/com.google.android.gms.analytics.AnalyticsService\n(+ ~15 analytics / ads / stats components)',
+  OPLUS_TELEMETRY: 'pm disable-user --user 0 com.oplus.statistics.rom\n(+ com.coloros.activation, com.oplus.logkit, com.oplus.dmp, com.oplus.crashbox, if present)',
+  REFRESH_CAP: 'settings put system peak_refresh_rate <Hz>\nsettings put system min_refresh_rate 60',
+  HISTORY: 'reads /sys/class/power_supply/battery/{capacity,temp,status}  # read-only, every 15 min',
+  FREEZER: 'settings put global cached_apps_freezer enabled\ndevice_config put activity_manager_native_boot use_freezer true',
+  KERNEL_QUIET: 'echo "0 0 0 0" > /proc/sys/kernel/printk\necho 0 > /sys/kernel/tracing/tracing_on\necho 0 > /sys/module/*/parameters/debug_mask',
+  WATCHDOG_MIN: 'threshold used by the wakelock watchdog above', ALERT_MAH: 'threshold used by drain alerts above',
+  FORCE_DOZE_DELAY: 'delay used by force Doze above', NIGHT_START: 'night window start hour', NIGHT_END: 'night window end hour'
+};
+const GROUPS = [
+  ['g_limits', ['AUTO_LIMIT_APPS', 'AUTO_PROTECT', 'WATCHDOG', 'WATCHDOG_MIN', 'ALERT', 'ALERT_MAH']],
+  ['g_sleep', ['FORCE_DOZE', 'FORCE_DOZE_DELAY', 'NIGHT_MODE', 'NIGHT_START', 'NIGHT_END']],
+  ['g_clean', ['GMS_CLEANUP', 'OPLUS_TELEMETRY', 'KERNEL_QUIET']],
+  ['g_display', ['REFRESH_CAP', 'HISTORY']],
+  ['g_other', ['FREEZER']]
 ];
-const KEYS = ['PROFILE', ...FEATURES.map(f => f[0])];
+const NUM = { WATCHDOG_MIN:[3,120], ALERT_MAH:[5,200], FORCE_DOZE_DELAY:[5,120], NIGHT_START:[0,23], NIGHT_END:[0,23], REFRESH_CAP:[0,144] };
+const KEYS = ['PROFILE', ...GROUPS.flatMap(g => g[1])];
 const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', ALERT:'1', ALERT_MAH:'20', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', NIGHT_MODE:'0', NIGHT_START:'0', NIGHT_END:'6', AUTO_PROTECT:'1', REFRESH_CAP:'0', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'0', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
 let cfg = {};
+const ctl = {};   // key -> { get(), set(v) }
 
-(function buildFeatures() {
-  const box = document.getElementById('featureList');
-  FEATURES.forEach(([k, type, min, max]) => {
-    const row = document.createElement('div'); row.className = 'row';
-    const left = document.createElement('span');
-    const lab = document.createElement('span'); lab.dataset.i18n = 'f_' + k; left.append(lab);
-    if (T.en['d_' + k]) { left.append(document.createElement('br')); const d = document.createElement('span'); d.className = 'mut'; d.dataset.i18n = 'd_' + k; left.append(d); }
-    const inp = document.createElement('input'); inp.id = k;
-    if (type === 'c') inp.type = 'checkbox'; else { inp.type = 'number'; inp.min = min; inp.max = max; }
-    row.append(left, inp); box.append(row);
-  });
-})();
-
-// ---------- ksu helpers ----------
+// ================= shell + transparent runner =================
 function sh(cmd) {
   return new Promise(resolve => {
     const cb = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
@@ -201,39 +272,137 @@ function sh(cmd) {
     try { ksu.exec(cmd, '{}', cb); } catch (e) { delete window[cb]; resolve({ code: -1, out: '', err: 'Open this page from KernelSU: ' + e }); }
   });
 }
-const toast = m => { const e = document.getElementById('toast'); e.textContent = m; e.className = 'on'; setTimeout(() => e.className = '', 2200); };
+const toast = m => { const e = $('toast'); e.textContent = m; e.className = 'on'; setTimeout(() => e.className = '', 2400); };
+const activity = [];
+function confirmDialog(label, shown) {
+  return new Promise(resolve => {
+    const d = $('dlg'); d.hidden = false; d.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = label;
+    const m = document.createElement('div'); m.className = 'mut'; m.textContent = t('willRun');
+    const p = document.createElement('pre'); p.className = 'cmd'; p.textContent = shown;
+    const go = document.createElement('button'); go.textContent = t('run'); go.onclick = () => { d.hidden = true; resolve(true); };
+    const no = document.createElement('button'); no.className = 'sec'; no.textContent = t('cancel'); no.onclick = () => { d.hidden = true; resolve(false); };
+    d.append(h, m, p, go, no);
+  });
+}
+// Every command that changes something goes through here: preview -> (confirm) -> run -> result in the Activity log.
+async function run(label, cmd, opts = {}) {
+  const shown = opts.shown || cmd;
+  if (opts.danger && lsGet('confirm', '1') === '1') { if (!(await confirmDialog(label, shown))) return null; }
+  const t0 = Date.now();
+  const r = await sh(cmd);
+  const ok = r.code === 0 || r.code === undefined || r.code === null;
+  activity.unshift({ time: new Date(), label, shown, code: r.code, out: (r.out + (r.err ? '\n' + r.err : '')).trim().slice(0, 800), ms: Date.now() - t0, ok });
+  if (activity.length > 40) activity.pop();
+  renderActivity();
+  if (!opts.quiet) toast(`${label}: ${ok ? t('ok') : t('failed') + ' (' + r.code + ')'}`);
+  return r;
+}
+function renderActivity() {
+  const box = $('activity'); box.innerHTML = '';
+  if (!activity.length) { box.textContent = t('noActivity'); return; }
+  activity.forEach(a => {
+    const w = document.createElement('div'); w.className = 'log';
+    const h = document.createElement('div'); h.className = 'h';
+    const l = document.createElement('span'); l.textContent = a.label;
+    const b = document.createElement('span'); b.className = 'badge ' + (a.ok ? 'ok' : 'bad'); b.textContent = a.ok ? t('ok') : `${t('failed')} (${t('exit')} ${a.code})`;
+    h.append(l, b);
+    const meta = document.createElement('div'); meta.className = 'mut';
+    meta.textContent = `${a.time.toTimeString().slice(0, 8)} · ${t('took')} ${a.ms} ms`;
+    const c = document.createElement('pre'); c.className = 'cmd'; c.textContent = '$ ' + a.shown;
+    w.append(h, meta, c);
+    if (a.out) { const o = document.createElement('pre'); o.textContent = a.out; w.append(o); }
+    box.append(w);
+  });
+}
+
+// ================= file helpers =================
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
-const writeFile = (path, text) => sh(`echo '${b64(text)}' | base64 -d > ${path}`);
 const parseConf = text => { const o = {}; text.split('\n').forEach(l => { const m = l.match(/^\s*([A-Z_]+)=(.*)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
 const confText = () => '# OP15 Battery Fix config (written by settings page)\n' + Object.keys(cfg).map(k => `${k}=${cfg[k]}`).join('\n') + '\n';
-const lines = id => document.getElementById(id).value.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'));
+const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'));
 const textLines = s => s.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'));
 
-// ---------- load / save ----------
+// ================= dirty tracking =================
+let baseline = '';
+const stateKey = () => KEYS.map(k => ctl[k] ? ctl[k].get() : '').join(',') + '|' + $('whitelist').value + '|' + $('apps').value;
+function markDirty() { $('savebar').hidden = (stateKey() === baseline); }
+
+// ================= settings UI =================
+function buildProfile() {
+  const box = $('profileBox'); box.innerHTML = '';
+  const cards = {};
+  ['1', '2', '3'].forEach(v => {
+    const c = document.createElement('div'); c.className = 'radio';
+    const b = document.createElement('b'); b.textContent = t('p' + v);
+    const d = document.createElement('span'); d.className = 'mut'; d.textContent = t('p' + v + 'd');
+    c.append(b, d); c.onclick = () => { ctl.PROFILE.set(v); markDirty(); };
+    cards[v] = c; box.append(c);
+  });
+  let cur = ctl.PROFILE ? ctl.PROFILE.get() : '2';
+  ctl.PROFILE = { get: () => cur, set: v => { cur = v; Object.keys(cards).forEach(k => { cards[k].className = 'radio' + (k === v ? ' on' : ''); }); } };
+  ctl.PROFILE.set(cur);
+}
+function buildFeatures() {
+  const box = $('featureBox'); box.innerHTML = '';
+  const saved = {}; KEYS.forEach(k => { if (k !== 'PROFILE' && ctl[k]) saved[k] = ctl[k].get(); });
+  GROUPS.forEach(([gk, keys]) => {
+    const h = document.createElement('h3'); h.textContent = t(gk); box.append(h);
+    keys.forEach(k => {
+      const wrap = document.createElement('div'); wrap.className = 'row';
+      const left = document.createElement('span'); left.style.flex = '1'; left.style.minWidth = '0';
+      const lab = document.createElement('span'); lab.textContent = t('f_' + k); left.append(lab);
+      if (T.en['d_' + k]) { left.append(document.createElement('br')); const d = document.createElement('span'); d.className = 'mut'; d.textContent = t('d_' + k); left.append(d); }
+      // transparent: what this option actually runs
+      const info = document.createElement('div'); info.hidden = true;
+      const pre = document.createElement('pre'); pre.className = 'cmd'; pre.textContent = CMDS[k] || ''; info.append(pre);
+      const ib = document.createElement('button'); ib.className = 'ghost'; ib.textContent = '</>'; ib.title = t('cmdInfo');
+      ib.onclick = () => { info.hidden = !info.hidden; };
+      left.append(info);
+      const inp = document.createElement('input'); inp.id = k;
+      if (NUM[k]) {
+        inp.type = 'number'; inp.min = NUM[k][0]; inp.max = NUM[k][1];
+        inp.oninput = markDirty; inp.onchange = markDirty;
+        ctl[k] = { get: () => inp.value, set: v => { inp.value = v; } };
+      } else {
+        inp.type = 'checkbox'; inp.onchange = markDirty;
+        ctl[k] = { get: () => (inp.checked ? '1' : '0'), set: v => { inp.checked = v === '1'; } };
+      }
+      if (saved[k] !== undefined) ctl[k].set(saved[k]);
+      const right = document.createElement('span'); right.style.display = 'flex'; right.style.alignItems = 'center'; right.append(ib, inp);
+      wrap.append(left, right); box.append(wrap);
+    });
+  });
+}
+
+// ================= load / save =================
 async function load() {
   cfg = Object.assign({}, DEFAULTS, parseConf((await sh(`cat ${DIR}/config.conf`)).out));
-  KEYS.forEach(k => { const el = document.getElementById(k); if (el.type === 'checkbox') el.checked = cfg[k] === '1'; else el.value = cfg[k]; });
-  document.getElementById('whitelist').value = (await sh(`cat ${DIR}/whitelist.txt`)).out;
-  document.getElementById('apps').value = (await sh(`cat ${DIR}/apps.txt`)).out;
+  KEYS.forEach(k => { if (ctl[k]) ctl[k].set(cfg[k]); });
+  $('whitelist').value = (await sh(`cat ${DIR}/whitelist.txt`)).out;
+  $('apps').value = (await sh(`cat ${DIR}/apps.txt`)).out;
+  baseline = stateKey(); markDirty();
 }
-async function save() {
-  KEYS.forEach(k => { const el = document.getElementById(k); cfg[k] = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value; });
-  await writeFile(`${DIR}/config.conf`, confText());
-  await writeFile(`${DIR}/whitelist.txt`, document.getElementById('whitelist').value + '\n');
-  await writeFile(`${DIR}/apps.txt`, document.getElementById('apps').value + '\n');
-  toast(t('saved'));
+async function save(quiet) {
+  KEYS.forEach(k => { cfg[k] = ctl[k].get(); });
+  const files = [['config.conf', confText()], ['whitelist.txt', $('whitelist').value + '\n'], ['apps.txt', $('apps').value + '\n']];
+  const cmd = files.map(([n, txt]) => `echo '${b64(txt)}' | base64 -d > ${DIR}/${n}`).join(' && ');
+  const shown = files.map(([n, txt]) => `write ${DIR}/${n}   # ${txt.length} bytes`).join('\n');
+  const r = await run(t('save'), cmd, { shown, quiet: true });
+  if (r && r.code === 0) { baseline = stateKey(); markDirty(); if (!quiet) toast(t('saved')); }
+  else toast(t('failed'));
+  return r;
 }
-function show(text) { const o = document.getElementById('out'); o.hidden = false; o.textContent = text; }
 
-// ---------- apps ----------
+// ================= apps =================
 const labels = {};
-let installed = [], learned = new Set(), commProt = new Set(), commSuggest = new Set();
+let installed = [], learned = new Set(), commProt = new Set(), commSuggest = new Set(), filter = 'all';
 function toggleList(id, pkg) {
   if (!VALID.test(pkg)) return;
   const cur = lines(id), i = cur.indexOf(pkg);
   if (i >= 0) cur.splice(i, 1); else cur.push(pkg);
-  document.getElementById(id).value = cur.join('\n') + '\n';
-  renderApps(); renderAlerts(); toast(t('pressSave'));
+  $(id).value = cur.join('\n') + '\n';
+  renderApps(); renderAlerts(); markDirty(); toast(t('pressSave'));
 }
 function appRow(pkg, sub) {
   const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
@@ -257,14 +426,24 @@ function appRow(pkg, sub) {
   }
   return row;
 }
+function buildFilters() {
+  const box = $('filters'); box.innerHTML = '';
+  [['all', 'fAll'], ['restricted', 'fRestricted'], ['kept', 'fKept'], ['suggested', 'fSuggested'], ['auto', 'fAuto']].forEach(([k, key]) => {
+    const c = document.createElement('button'); c.className = 'chip' + (filter === k ? ' on' : ''); c.textContent = t(key);
+    c.onclick = () => { filter = k; buildFilters(); renderApps(); };
+    box.append(c);
+  });
+}
 function renderApps() {
-  const box = document.getElementById('appList'), q = document.getElementById('q').value.trim().toLowerCase();
+  const box = $('appList'), q = $('q').value.trim().toLowerCase();
   const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
   const all = Array.from(new Set([...installed, ...wl, ...rs]));
   const rank = p => rs.has(p) ? 0 : wl.has(p) ? 1 : (commProt.has(p) || learned.has(p)) ? 2 : commSuggest.has(p) ? 3 : 4;
+  const pass = p => filter === 'all' || (filter === 'restricted' && rs.has(p)) || (filter === 'kept' && wl.has(p)) ||
+    (filter === 'suggested' && commSuggest.has(p)) || (filter === 'auto' && (commProt.has(p) || learned.has(p)));
   all.sort((a, b) => rank(a) - rank(b) || (labels[a] || a).toLowerCase().localeCompare((labels[b] || b).toLowerCase()));
   box.innerHTML = '';
-  all.filter(p => !q || p.toLowerCase().includes(q) || (labels[p] || '').toLowerCase().includes(q)).forEach(p => box.append(appRow(p)));
+  all.filter(pass).filter(p => !q || p.toLowerCase().includes(q) || (labels[p] || '').toLowerCase().includes(q)).forEach(p => box.append(appRow(p)));
   if (!box.children.length) box.textContent = t('noApps');
 }
 async function fillLabels(pkgs) {
@@ -281,16 +460,16 @@ async function loadApps() {
   commSuggest = new Set(textLines((await sh(`cat ${MOD}/defaults/suggest_restrict.txt 2>/dev/null`)).out));
   renderApps();
 }
-document.getElementById('q').oninput = renderApps;
+$('q').oninput = renderApps;
 
-// ---------- details sheet ----------
+// ================= details sheet (with transparent command list) =================
 async function openDetails(pkg) {
   if (!VALID.test(pkg)) return;
-  const sheet = document.getElementById('sheet'); sheet.hidden = false; sheet.textContent = t('loading');
+  const sheet = $('sheet'); sheet.hidden = false; sheet.textContent = t('loading');
   const r = await sh(`sh ${MOD}/appinfo.sh ${pkg}`);
   const kv = {}; r.out.split('\n').forEach(l => { const i = l.indexOf('='); if (i > 0) kv[l.slice(0, i)] = l.slice(i + 1); });
   sheet.innerHTML = '';
-  const head = appRow(pkg); head.querySelectorAll('button').forEach(x => x.remove()); head.querySelector('.nm').onclick = null; sheet.append(head);
+  const head = appRow(pkg); head.querySelectorAll('button').forEach(x => x.remove()); sheet.append(head);
   ['bucket', 'bg', 'wakelock', 'drain24', 'alerts', 'events'].forEach(k => {
     const row = document.createElement('div'); row.className = 'kv';
     const a = document.createElement('span'); a.textContent = t('d_' + k);
@@ -300,31 +479,39 @@ async function openDetails(pkg) {
   const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
   const k = document.createElement('button'); k.className = wl.has(pkg) ? 'on' : 'sec'; k.textContent = t('keep'); k.onclick = () => { toggleList('whitelist', pkg); openDetails(pkg); };
   const rb = document.createElement('button'); rb.className = rs.has(pkg) ? 'on' : 'sec'; rb.textContent = t('restrict'); rb.onclick = () => { toggleList('apps', pkg); openDetails(pkg); };
-  const fs = document.createElement('button'); fs.className = 'warn'; fs.textContent = t('forceStop'); fs.onclick = async () => { await sh(`am force-stop ${pkg}`); toast(t('stopped')); };
+  const stopCmd = `am force-stop ${pkg}`;
+  const fs = document.createElement('button'); fs.className = 'warn'; fs.textContent = t('forceStop');
+  fs.onclick = async () => { const res = await run(`${t('forceStop')}: ${labels[pkg] || pkg}`, stopCmd, { danger: true }); if (res) openDetails(pkg); };
   const cl = document.createElement('button'); cl.className = 'sec'; cl.textContent = t('close'); cl.onclick = () => { sheet.hidden = true; };
   const bar = document.createElement('div'); bar.style.marginTop = '10px'; bar.append(k, rb, fs, cl); sheet.append(bar);
+  const det = document.createElement('details'); det.style.marginTop = '10px';
+  const sm = document.createElement('summary'); sm.textContent = t('whatItDoes'); det.append(sm);
+  const pre = document.createElement('pre'); pre.className = 'cmd';
+  pre.textContent = [
+    `# ${t('restrict')}  (runs on next apply / reapply)`,
+    `cmd appops set ${pkg} RUN_IN_BACKGROUND ignore`, `cmd appops set ${pkg} RUN_ANY_IN_BACKGROUND ignore`,
+    `cmd appops set ${pkg} WAKE_LOCK ignore`, `am set-standby-bucket ${pkg} restricted`,
+    '', `# ${t('keep')}`, `(never touched by auto-limit, watchdog or night mode)`,
+    '', `# ${t('forceStop')}  (runs immediately)`, stopCmd
+  ].join('\n');
+  det.append(pre); sheet.append(det);
 }
 
-// ---------- alerts ----------
+// ================= alerts / history / drainers / status =================
 async function renderAlerts() {
-  const box = document.getElementById('alertList');
+  const box = $('alertList');
   const rows = textLines((await sh(`tail -n 40 ${DIR}/alerts.log 2>/dev/null`)).out).map(l => l.split('|')).filter(a => a.length >= 4 && VALID.test(a[1]));
   const seen = new Set(), list = [];
   rows.reverse().forEach(a => { if (!seen.has(a[1])) { seen.add(a[1]); list.push(a); } });
   await fillLabels(list.map(a => a[1]));
   box.innerHTML = '';
-  list.slice(0, 6).forEach(a => {
-    const ago = Math.max(1, Math.round((Date.now() / 1000 - +a[0]) / 3600));
-    box.append(appRow(a[1], `${(+a[3]).toFixed(0)} mAh/h  ·  ${ago} h`));
-  });
+  list.slice(0, 6).forEach(a => { const ago = Math.max(1, Math.round((Date.now() / 1000 - +a[0]) / 3600)); box.append(appRow(a[1], `${(+a[3]).toFixed(0)} mAh/h  ·  ${ago} h`)); });
   if (!list.length) box.textContent = t('noAlerts');
 }
-
-// ---------- history chart ----------
 async function drawHistory() {
   const r = await sh(`tail -n 96 ${DIR}/history.csv 2>/dev/null`);
   const rows = r.out.trim().split('\n').map(l => l.split(',')).filter(a => a.length >= 3 && !isNaN(+a[1]));
-  const svg = document.getElementById('chart'), info = document.getElementById('histInfo');
+  const svg = $('chart'), info = $('histInfo');
   if (rows.length < 2) { info.textContent = t('notEnough'); svg.innerHTML = ''; return; }
   const t0 = +rows[0][0], t1 = +rows[rows.length - 1][0], span = Math.max(1, t1 - t0);
   const pts = rows.map(a => `${((+a[0] - t0) / span * 296 + 2).toFixed(1)},${(98 - +a[1] * 0.96).toFixed(1)}`).join(' ');
@@ -332,40 +519,75 @@ async function drawHistory() {
   let drop = 0, secs = 0;
   for (let i = 1; i < rows.length; i++) {
     const dt = +rows[i][0] - +rows[i - 1][0], dl = +rows[i - 1][1] - +rows[i][1];
-    if (rows[i][4] === '0' && rows[i - 1][4] === '0' && !/Charg|Full/.test(rows[i][3]) && dt > 0 && dt < 3600 && dl >= 0) { drop += dl; secs += dt; }
+    if (rows[i][4] === '0' && rows[i - 1][4] === '0' && !/Charg|Full/.test(rows[i][3]) && dt > 0 && dt < 3 * 3600 && dl >= 0) { drop += dl; secs += dt; }
   }
   info.textContent = t('lastH', { h: ((t1 - t0) / 3600).toFixed(1), a: rows[0][1], b: rows[rows.length - 1][1] }) + (secs > 1800 ? t('offDrain', { r: (drop / (secs / 3600)).toFixed(2) }) : '');
 }
-
-// ---------- drainers ----------
 async function loadDrain() {
-  const box = document.getElementById('drainers'); box.textContent = t('loading');
+  const box = $('drainers'); box.textContent = t('loading');
   const r = await sh(`sh ${MOD}/drain.sh`);
   box.innerHTML = '';
-  const rows = r.out.trim().split('\n').filter(Boolean).slice(0, 12).map(l => l.split('|'));
+  const rows = r.out.trim().split('\n').filter(Boolean).slice(0, 10).map(l => l.split('|'));
   await fillLabels(rows.map(x => x[1]).filter(p => !p.startsWith('uid:')));
   rows.forEach(([mah, pkg]) => box.append(appRow(pkg, `${(+mah).toFixed(1)} mAh`)));
   if (!box.children.length) box.textContent = t('noData');
 }
+async function loadStatus() {
+  const r = await sh(`sh ${MOD}/status.sh`);
+  const kv = {}; r.out.split('\n').forEach(l => { const i = l.indexOf('='); if (i > 0) kv[l.slice(0, i)] = l.slice(i + 1); });
+  const box = $('statBox'); box.innerHTML = '';
+  const cell = (label, value, dot) => { const d = document.createElement('div'); const s = document.createElement('span'); s.className = 'mut'; s.textContent = label; const b = document.createElement('b'); if (dot) { const x = document.createElement('span'); x.className = 'dot ' + dot; b.append(x); } b.append(document.createTextNode(value)); d.append(s, b); box.append(d); };
+  cell(t('battery'), `${kv.cap || '?'}%  ${kv.st || ''}`);
+  cell(t('service'), kv.svc === '1' ? t('svcOn') : t('svcOff'), kv.svc === '1' ? 'ok' : 'bad');
+  cell(t('profile'), ctl.PROFILE ? ctl.PROFILE.get() : cfg.PROFILE);
+  cell(t('lastApply'), kv.applied || t('never'));
+  cell(t('version'), kv.ver || '?');
+}
 
-// ---------- buttons ----------
-document.getElementById('save').onclick = save;
-document.getElementById('apply').onclick = async () => { await save(); toast(t('applying')); await sh(`sh ${MOD}/apply.sh full`); toast(t('applied')); };
-document.getElementById('report').onclick = async () => { show(t('loading')); show((await sh(`sh ${MOD}/action.sh`)).out); };
-document.getElementById('log').onclick = async () => show((await sh('tail -n 40 /data/local/tmp/op15_battery_fix.log')).out || '(empty)');
-document.getElementById('doctor').onclick = async () => { show(t('loading')); show((await sh(`sh ${MOD}/doctor.sh`)).out); };
-document.getElementById('mkreport').onclick = async () => { toast((await sh(`sh ${MOD}/report.sh`)).out.trim() || 'Failed'); };
-document.getElementById('backup').onclick = async () => { await save(); toast((await sh(`sh ${MOD}/backup.sh`)).out.trim()); };
-document.getElementById('restore').onclick = async () => { toast((await sh(`sh ${MOD}/restore.sh`)).out.trim()); await load(); renderApps(); };
-document.getElementById('loadDrain').onclick = loadDrain;
-document.getElementById('langBtn').onclick = () => {
-  lang = lang === 'ar' ? 'en' : 'ar';
-  try { localStorage.setItem('lang', lang); } catch (e) {}
-  applyLang(); renderApps(); renderAlerts(); drawHistory(); loadDrain();
+// ================= tools =================
+function show(text) { const o = $('out'); o.hidden = false; o.textContent = text; }
+$('saveBtn').onclick = () => save();
+$('apply').onclick = async () => {
+  await save(true);
+  const r = await run(t('apply'), `sh ${MOD}/apply.sh full`, { danger: true,
+    shown: `sh ${MOD}/apply.sh full\n# runs, among others:\nsettings put global wifi_scan_always_enabled 0\nsettings put global ble_scan_always_enabled 0\nsettings put global app_standby_enabled 1\nsettings put global device_idle_constants ...\npm disable ... (GMS / ColorOS telemetry)\nam set-standby-bucket <pkg> rare|restricted  (3rd-party apps)\ndumpsys batterystats --reset` });
+  if (r) loadStatus();
+};
+$('report').onclick = async () => { show(t('loading')); const r = await run(t('report'), `sh ${MOD}/action.sh`, { quiet: true }); show(r ? r.out : ''); };
+$('log').onclick = async () => { const r = await run(t('log'), 'tail -n 40 /data/local/tmp/op15_battery_fix.log', { quiet: true }); show((r && r.out) || '(empty)'); };
+$('doctor').onclick = async () => { show(t('loading')); const r = await run(t('doctor'), `sh ${MOD}/doctor.sh`, { quiet: true }); show(r ? r.out : ''); };
+$('mkreport').onclick = async () => { const r = await run(t('mkreport'), `sh ${MOD}/report.sh`); if (r) toast(r.out.trim()); };
+$('backup').onclick = async () => { await save(true); await run(t('backup'), `sh ${MOD}/backup.sh`); };
+$('restore').onclick = async () => {
+  const r = await run(t('restore'), `sh ${MOD}/restore.sh`, { danger: true, shown: `sh ${MOD}/restore.sh\n# tar xzf /sdcard/Download/op15_settings.tar.gz  (overwrites config.conf, whitelist.txt, apps.txt)` });
+  if (r) { await load(); renderApps(); }
+};
+$('askConfirm').checked = lsGet('confirm', '1') === '1';
+$('askConfirm').onchange = () => lsSet('confirm', $('askConfirm').checked ? '1' : '0');
+$('loadDrain').onclick = loadDrain;
+
+// ================= navigation / language =================
+const TABS = ['home', 'apps', 'settings', 'tools'];
+let curTab = 'home';
+function showTab(n) {
+  curTab = n; TABS.forEach(x => { $('tab_' + x).hidden = x !== n; });
+  const nav = $('nav'); nav.innerHTML = '';
+  TABS.forEach(x => { const b = document.createElement('button'); b.className = x === n ? 'on' : ''; b.textContent = t('tab' + x[0].toUpperCase() + x.slice(1)); b.onclick = () => showTab(x); nav.append(b); });
+  if (window.scrollTo) window.scrollTo(0, 0);
+}
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
+  $('q').placeholder = t('search'); $('langBtn').textContent = lang === 'ar' ? 'English' : 'العربية';
+  buildProfile(); buildFeatures(); buildFilters(); showTab(curTab); renderActivity();
+}
+$('langBtn').onclick = () => {
+  lang = lang === 'ar' ? 'en' : 'ar'; lsSet('lang', lang);
+  applyLang(); renderApps(); renderAlerts(); drawHistory(); loadDrain(); loadStatus();
 };
 
 applyLang();
-load().then(() => { drawHistory(); renderAlerts(); loadApps().then(loadDrain); });
+load().then(() => { markDirty(); loadStatus(); drawHistory(); renderAlerts(); loadApps().then(loadDrain); });
 </script>
 </body>
 </html>

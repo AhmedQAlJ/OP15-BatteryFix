@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.2
+- Transparent commands: every button that runs something now shows the exact command first (a confirm dialog for risky ones: force stop, apply, restore) and the result afterwards (exit code, output, duration) in a new Activity log
+- Every setting has a `</>` button showing the exact commands it causes; the app sheet lists what Keep / Restrict / Force stop run
+- New UI: bottom tabs (Home / Apps / Settings / Tools), status card, profile cards, toggle switches, filter chips, "unsaved changes" save bar
+- New `status.sh` for the Home status card
+- Setting: "Ask before running risky commands" (on by default)
+
 ## v3.1
 - Fix (found via a user report on Android 17): plain `settings` calls can fail from a module context with "Failed transaction". All settings reads/writes now try several routes (settings, su 2000, content provider) and failures are logged instead of silently ignored
 - Telemetry apps and GMS components: result is verified and logged ("could NOT disable ..." if the ROM protects them)
