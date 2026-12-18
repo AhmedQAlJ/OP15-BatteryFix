@@ -19,11 +19,11 @@ CFGDIR=/data/adb/op15_battery_fix
   echo
   echo "=== alerts ==="; tail -n 15 $CFGDIR/alerts.log 2>/dev/null
   echo
-  echo "=== kernel wakeup sources (active_ms count wakeups name), top 15 ==="
+  echo "=== kernel wakeup sources (active_ms events wakeups name), top 15 by events ==="
   for d in /sys/class/wakeup/wakeup*; do
     [ -r $d/name ] || continue
     echo "$(cat $d/active_time_ms 2>/dev/null) $(cat $d/active_count 2>/dev/null) $(cat $d/wakeup_count 2>/dev/null) $(cat $d/name 2>/dev/null)"
-  done | sort -rn | head -15
+  done | sort -k2,2nr | head -15
   echo "last resume reason: $(cat /sys/kernel/wakeup_reasons/last_resume_reason 2>/dev/null | head -3 | tr '\n' ' ')"
   echo
   echo "=== batterystats summary ==="

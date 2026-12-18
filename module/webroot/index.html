@@ -550,7 +550,7 @@ $('saveBtn').onclick = () => save();
 $('apply').onclick = async () => {
   await save(true);
   const r = await run(t('apply'), `sh ${MOD}/apply.sh full`, { danger: true,
-    shown: `sh ${MOD}/apply.sh full\n# runs, among others:\nsettings put global wifi_scan_always_enabled 0\nsettings put global ble_scan_always_enabled 0\nsettings put global app_standby_enabled 1\nsettings put global device_idle_constants ...\npm disable ... (GMS / ColorOS telemetry)\nam set-standby-bucket <pkg> rare|restricted  (3rd-party apps)\ndumpsys batterystats --reset` });
+    shown: `sh ${MOD}/apply.sh full\n# runs, among others:\nsettings put global wifi_scan_always_enabled 0\nsettings put global ble_scan_always_enabled 0\nsettings put global app_standby_enabled 1\nsettings put global device_idle_constants ...\npm disable ... (GMS / ColorOS telemetry)\nam set-standby-bucket <pkg> rare|restricted  (3rd-party apps)` });
   if (r) loadStatus();
 };
 $('report').onclick = async () => { show(t('loading')); const r = await run(t('report'), `sh ${MOD}/action.sh`, { quiet: true }); show(r ? r.out : ''); };

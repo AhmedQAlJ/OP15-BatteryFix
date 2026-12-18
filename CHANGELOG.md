@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.3
+- Fix: applying settings (and every boot) no longer resets battery statistics, so per-app drain and the report keep their data (found from a user report where all drain figures were empty right after Apply)
+- Report: kernel wakeup sources are now sorted by event count, so the real top sources show first
+- Script default for the cached-app freezer is off, matching config.conf
+
 ## v3.2
 - Transparent commands: every button that runs something now shows the exact command first (a confirm dialog for risky ones: force stop, apply, restore) and the result afterwards (exit code, output, duration) in a new Activity log
 - Every setting has a `</>` button showing the exact commands it causes; the app sheet lists what Keep / Restrict / Force stop run

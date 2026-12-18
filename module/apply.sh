@@ -7,7 +7,7 @@ MODE=${1:-full}
 log() { echo "[$(date +%H:%M:%S)] $*" >> $LOG; }
 . $MODDIR/lib.sh
 
-PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=1; KERNEL_QUIET=1
+PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=0; KERNEL_QUIET=1
 WATCHDOG=1; WATCHDOG_MIN=15; FORCE_DOZE=0; FORCE_DOZE_DELAY=10; HISTORY=1; ALERT=1; ALERT_MAH=20
 NIGHT_MODE=0; NIGHT_START=0; NIGHT_END=6; AUTO_PROTECT=1; REFRESH_CAP=0
 . $CFGDIR/config.conf
@@ -232,7 +232,7 @@ alert_check() {
 }
 
 case $MODE in
-  full)     full_setup; apply_limits; dumpsys batterystats --reset >/dev/null 2>&1; log "full apply done (profile=$PROFILE)";;
+  full)     full_setup; apply_limits; log "full apply done (profile=$PROFILE)";;
   limits)   apply_limits;;
   watchdog) watchdog;;
   doze)     force_doze;;
