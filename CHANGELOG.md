@@ -1,5 +1,8 @@
 # Changelog
 
+## v4.4
+- Module author is now AhmedQAlJ (shown in the manager and while flashing)
+
 ## v4.3
 - Boot-loop guard (`post-fs-data.sh`): counts boots that did not stay stable for 5 minutes; on the 3rd in a row the module disables itself and writes `bootguard.log`. The report shows the counter and log. Re-enable the module in KernelSU afterwards
 - Renamed to "Battery Guardian" (display name only; module id, update channel and repository are unchanged)
