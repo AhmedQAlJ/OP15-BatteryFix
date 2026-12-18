@@ -60,13 +60,21 @@
   #dlg { z-index:30; }
   #sheet[hidden], #dlg[hidden] { display:none; }
   .kv { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px dashed var(--bd); font-size:14px; }
-  #savebar { position:fixed; inset-inline:12px; bottom:70px; background:var(--acc); color:#fff; border-radius:16px; padding:8px 8px 8px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; box-shadow:0 6px 20px rgba(0,0,0,.3); z-index:10; }
+  #savebar { position:fixed; inset-inline:12px; bottom:76px; background:var(--acc); color:#fff; border-radius:16px; padding:8px 8px 8px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; box-shadow:0 6px 20px rgba(0,0,0,.3); z-index:10; }
   #savebar[hidden] { display:none; }
   #savebar button { background:#fff; color:var(--acc); margin:0; }
-  #nav { position:fixed; inset-inline:0; bottom:0; display:flex; background:var(--card); border-top:1px solid var(--bd); z-index:11; }
-  #nav button { flex:1; background:transparent; color:var(--mut); border-radius:0; margin:0; padding:10px 4px 12px; font-size:12px; min-height:56px; }
-  #nav button.on { color:var(--acc); background:var(--accbg); }
-  #toast { position:fixed; bottom:132px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:40; max-width:90vw; text-align:center; }
+  #nav { position:fixed; inset-inline:0; bottom:0; display:flex; background:var(--card); border-top:1px solid var(--bd); z-index:11; padding-bottom:env(safe-area-inset-bottom,0); }
+  #nav button { flex:1; background:transparent; color:var(--mut); border:0; border-radius:0; margin:0; padding:8px 4px 10px; font-size:12px; font-weight:600; min-height:62px; display:flex; flex-direction:column; align-items:center; gap:3px; outline:none; }
+  #nav .ni { width:58px; height:30px; border-radius:15px; display:flex; align-items:center; justify-content:center; transition:background .15s; }
+  #nav .ni svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #nav button.on { color:var(--acc); }
+  #nav button.on .ni { background:var(--accbg); }
+  button.tg { background:transparent; color:var(--mut); border:1px solid var(--bd); padding:6px 10px; font-size:13px; margin:0 0 0 4px; min-height:36px; border-radius:10px; min-width:74px; }
+  button.tg.rs-on { background:var(--bad); color:#fff; border-color:var(--bad); }
+  button.tg.kp-on { background:var(--ok); color:#06210f; border-color:var(--ok); }
+  .app.rs { border-inline-start:4px solid var(--bad); padding-inline-start:8px; }
+  .app.kp { border-inline-start:4px solid var(--ok); padding-inline-start:8px; }
+  #toast { position:fixed; bottom:140px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:40; max-width:90vw; text-align:center; }
   #toast.on { opacity:1; }
 </style>
 </head>
@@ -176,7 +184,7 @@ const T = {
   askConfirm:'Ask before running risky commands', askConfirmD:'Shows the exact command and waits for your OK (force stop, apply, restore).',
   activity:'Activity', activityHint:'Everything this page ran, with the exact command and its result.', noActivity:'Nothing yet.',
   willRun:'This will run:', run:'Run', cancel:'Cancel', ok:'OK', failed:'Failed', exit:'exit code', took:'took',
-  keep:'Keep', restrict:'Restrict', search:'Search apps', loading:'Loading...', noApps:'No apps found.', noData:'No data yet.',
+  keep:'Keep', restrict:'Restrict', keepOn:'✓ Kept', restrictOn:'✓ Restricted', search:'Search apps', loading:'Loading...', noApps:'No apps found.', noData:'No data yet.',
   fAll:'All', fRestricted:'Restricted', fKept:'Kept', fSuggested:'Suggested', fAuto:'Auto-protected',
   tagAuto:'auto-protected', tagCommunity:'protected (community)', tagSuggest:'suggested',
   notEnough:'Not enough data yet (one point every 15 min).', lastH:'Last {h} h: {a}% -> {b}%', offDrain:' | screen-off drain: {r} %/h',
@@ -209,7 +217,7 @@ const T = {
   askConfirm:'اسألني قبل تشغيل الأوامر الحساسة', askConfirmD:'يعرض الأمر الفعلي وينتظر موافقتك (إيقاف إجباري، تطبيق، استعادة).',
   activity:'النشاط', activityHint:'كل شي شغّلته هالصفحة، مع الأمر الفعلي ونتيجته.', noActivity:'ماكو شي لحد الآن.',
   willRun:'راح يشغّل:', run:'شغّل', cancel:'إلغاء', ok:'نجح', failed:'فشل', exit:'رمز الخروج', took:'استغرق',
-  keep:'حماية', restrict:'تقييد', search:'بحث عن تطبيق', loading:'جاري التحميل...', noApps:'ماكو تطبيقات.', noData:'ماكو بيانات بعد.',
+  keep:'حماية', restrict:'تقييد', keepOn:'✓ محمي', restrictOn:'✓ مقيّد', search:'بحث عن تطبيق', loading:'جاري التحميل...', noApps:'ماكو تطبيقات.', noData:'ماكو بيانات بعد.',
   fAll:'الكل', fRestricted:'المقيّدة', fKept:'المحمية', fSuggested:'المقترحة', fAuto:'حماية تلقائية',
   tagAuto:'محمي تلقائياً', tagCommunity:'محمي (مجتمعي)', tagSuggest:'مقترح تقييده',
   notEnough:'البيانات ما تكفي بعد (نقطة كل 15 دقيقة).', lastH:'آخر {h} ساعة: {a}% ← {b}%', offDrain:' | استهلاك والشاشة مطفية: {r} %/ساعة',
@@ -415,8 +423,12 @@ function setIn(id, pkg, on) {
   if (on && i < 0) cur.push(pkg); if (!on && i >= 0) cur.splice(i, 1);
   $(id).value = cur.length ? cur.join('\n') + '\n' : '';
 }
+const tgClass = (list, on) => 'tg' + (on ? (list === 'whitelist' ? ' kp-on' : ' rs-on') : '');
+const tgLabel = (list, on) => t(list === 'whitelist' ? (on ? 'keepOn' : 'keep') : (on ? 'restrictOn' : 'restrict'));
+const rowClass = pkg => 'app' + (RS.has(pkg) ? ' rs' : WL.has(pkg) ? ' kp' : '');
 function paint(pkg) {
-  document.querySelectorAll(`button[data-pkg="${pkg}"]`).forEach(b => { b.className = 'sm ' + ((b.dataset.list === 'whitelist' ? WL : RS).has(pkg) ? 'on' : 'sec'); });
+  document.querySelectorAll(`button[data-pkg="${pkg}"]`).forEach(b => { const on = (b.dataset.list === 'whitelist' ? WL : RS).has(pkg); b.className = tgClass(b.dataset.list, on); b.textContent = tgLabel(b.dataset.list, on); });
+  document.querySelectorAll(`.app[data-pkg="${pkg}"]`).forEach(r => { r.className = rowClass(pkg); });
 }
 const RESTRICT_ON = p => `cmd appops set ${p} RUN_IN_BACKGROUND ignore; cmd appops set ${p} RUN_ANY_IN_BACKGROUND ignore; cmd appops set ${p} WAKE_LOCK ignore; am set-standby-bucket ${p} restricted`;
 const RESTRICT_OFF = p => `cmd appops set ${p} RUN_IN_BACKGROUND default; cmd appops set ${p} RUN_ANY_IN_BACKGROUND default; cmd appops set ${p} WAKE_LOCK default; am set-standby-bucket ${p} working`;
@@ -439,7 +451,7 @@ async function toggleList(id, pkg) {
 }
 function appRow(pkg, sub) {
   const wl = WL, rs = RS;
-  const row = document.createElement('div'); row.className = 'app';
+  const row = document.createElement('div'); row.className = rowClass(pkg); row.dataset.pkg = pkg;
   const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = (labels[pkg] || pkg)[0].toUpperCase();
   if (!pkg.startsWith('uid:')) {
     const img = document.createElement('img'); img.loading = 'lazy'; img.src = 'ksu://icon/' + pkg; img.onerror = () => img.replaceWith(ph); row.append(img);
@@ -453,8 +465,8 @@ function appRow(pkg, sub) {
   const p = document.createElement('span'); p.textContent = sub ? sub + '  |  ' + pkg : pkg;
   nm.append(b, p); if (!pkg.startsWith('uid:')) nm.onclick = () => openDetails(pkg); row.append(nm);
   if (!pkg.startsWith('uid:')) {
-    const k = document.createElement('button'); k.className = 'sm ' + (wl.has(pkg) ? 'on' : 'sec'); k.textContent = t('keep'); k.dataset.pkg = pkg; k.dataset.list = 'whitelist'; k.onclick = () => toggleList('whitelist', pkg);
-    const r = document.createElement('button'); r.className = 'sm ' + (rs.has(pkg) ? 'on' : 'sec'); r.textContent = t('restrict'); r.dataset.pkg = pkg; r.dataset.list = 'apps'; r.onclick = () => toggleList('apps', pkg);
+    const k = document.createElement('button'); k.className = tgClass('whitelist', wl.has(pkg)); k.textContent = tgLabel('whitelist', wl.has(pkg)); k.dataset.pkg = pkg; k.dataset.list = 'whitelist'; k.onclick = () => toggleList('whitelist', pkg);
+    const r = document.createElement('button'); r.className = tgClass('apps', rs.has(pkg)); r.textContent = tgLabel('apps', rs.has(pkg)); r.dataset.pkg = pkg; r.dataset.list = 'apps'; r.onclick = () => toggleList('apps', pkg);
     row.append(k, r);
   }
   return row;
@@ -509,8 +521,8 @@ async function openDetails(pkg) {
     const v = document.createElement('span'); v.textContent = kv[k] || '-'; v.style.textAlign = 'end'; v.style.wordBreak = 'break-word';
     row.append(a, v); sheet.append(row);
   });
-  const k = document.createElement('button'); k.className = 'sm ' + (WL.has(pkg) ? 'on' : 'sec'); k.textContent = t('keep'); k.dataset.pkg = pkg; k.dataset.list = 'whitelist'; k.onclick = () => toggleList('whitelist', pkg);
-  const rb = document.createElement('button'); rb.className = 'sm ' + (RS.has(pkg) ? 'on' : 'sec'); rb.textContent = t('restrict'); rb.dataset.pkg = pkg; rb.dataset.list = 'apps'; rb.onclick = () => toggleList('apps', pkg);
+  const k = document.createElement('button'); k.className = tgClass('whitelist', WL.has(pkg)); k.textContent = tgLabel('whitelist', WL.has(pkg)); k.dataset.pkg = pkg; k.dataset.list = 'whitelist'; k.onclick = () => toggleList('whitelist', pkg);
+  const rb = document.createElement('button'); rb.className = tgClass('apps', RS.has(pkg)); rb.textContent = tgLabel('apps', RS.has(pkg)); rb.dataset.pkg = pkg; rb.dataset.list = 'apps'; rb.onclick = () => toggleList('apps', pkg);
   const stopCmd = `am force-stop ${pkg}`;
   const fs = document.createElement('button'); fs.className = 'warn'; fs.textContent = t('forceStop');
   fs.onclick = async () => { const res = await run(`${t('forceStop')}: ${labels[pkg] || pkg}`, stopCmd, { danger: true }); if (res) openDetails(pkg); };
@@ -601,10 +613,21 @@ $('loadDrain').onclick = loadDrain;
 // ================= navigation / language =================
 const TABS = ['home', 'apps', 'settings', 'tools'];
 let curTab = 'home';
+const ICONS = {
+  home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+  apps: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+  settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  tools: '<path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.5 2.5-2.2-.5-.5-2.2z"/>'
+};
 function showTab(n) {
   curTab = n; TABS.forEach(x => { $('tab_' + x).hidden = x !== n; });
   const nav = $('nav'); nav.innerHTML = '';
-  TABS.forEach(x => { const b = document.createElement('button'); b.className = x === n ? 'on' : ''; b.textContent = t('tab' + x[0].toUpperCase() + x.slice(1)); b.onclick = () => showTab(x); nav.append(b); });
+  TABS.forEach(x => {
+    const b = document.createElement('button'); b.className = x === n ? 'on' : '';
+    const ic = document.createElement('span'); ic.className = 'ni'; ic.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[x] + '</svg>';
+    const lb = document.createElement('span'); lb.textContent = t('tab' + x[0].toUpperCase() + x.slice(1));
+    b.append(ic, lb); b.onclick = () => showTab(x); nav.append(b);
+  });
   if (window.scrollTo) window.scrollTo(0, 0);
 }
 function applyLang() {

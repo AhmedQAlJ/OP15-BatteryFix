@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.5
+- Clear on/off look for Keep and Restrict: an inactive button is grey and outlined; an active one is solid green (Kept) or red (Restricted) with a check mark, and the whole app row gets a green or red side bar
+- New bottom bar: icons, active tab highlighted with a pill, safe-area padding, no focus box
+
 ## v3.4
 - Keep / Restrict now apply instantly and save automatically (no Save button needed): the list file is written and the app's limits are set right away, with the exact command shown in the Activity log
 - Keep and Restrict exclude each other; turning Restrict off restores the app's background permissions
