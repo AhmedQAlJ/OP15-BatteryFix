@@ -26,6 +26,16 @@ CFGDIR=/data/adb/op15_battery_fix
   done | sort -k2,2nr | head -15
   echo "last resume reason: $(cat /sys/kernel/wakeup_reasons/last_resume_reason 2>/dev/null | head -3 | tr '\n' ' ')"
   echo
+  echo "=== wake-up sources explained (since boot) ==="; sh $MODDIR/smart.sh causes 10
+  echo
+  echo "=== nights (start,end,from%,to%,%/h,wakeups,top source,top app,mAh,tune) ==="; tail -n 10 $CFGDIR/nights.csv 2>/dev/null
+  echo
+  echo "=== rules / context ==="; sh $MODDIR/smart.sh detect | grep -v '^bt='
+  echo
+  echo "=== auto-tune ==="; sh $MODDIR/smart.sh tune
+  echo
+  echo "=== app updates seen ==="; tail -n 10 $CFGDIR/updates.log 2>/dev/null
+  echo
   echo "=== batterystats summary ==="
   dumpsys batterystats 2>/dev/null | grep -E 'Discharge amount|Screen off discharge|Screen on discharge|Mobile radio active time|Wifi on|Bluetooth on|Signal scanning time|Total run time|Time on battery' | head -14
   echo

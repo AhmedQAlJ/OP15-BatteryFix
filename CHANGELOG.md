@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.0 - smart features
+- Wake-up translator: kernel wake-up sources (IPA_WS, qrtr, timerfd...) explained in plain English/Arabic from a community dictionary (`module/data/wakeups.txt`); new Home card "Why it wakes up"
+- Morning report: after every night with the screen off 3 h+ (not charging), a notification with %/h, wake-up count, main cause and top app; Home card "Last night" with the last 7 nights
+- Update watch: detects app updates and warns when an app drains at least twice as much at night after updating
+- Auto-tune (opt-in): tries force Doze and night mode on alternate nights, 2 nights each, and keeps the setting that saves more
+- Freeze timers: per app, stop it N minutes after the screen turns off; released when the screen is on (app sheet)
+- Rules: change profile / Doze / night mode / limits or turn mobile data off by Wi-Fi network, Bluetooth device, charging or night (Tools tab). Mobile data is turned back on when the rule ends, at boot and on uninstall
+- Community: "Share drain report" opens a pre-filled GitHub issue (you see the text first, nothing is sent automatically); known drainers list (`module/data/known_drainers.txt`) shows matches on Home
+- Report file includes explained wake-ups, nights, rules and auto-tune results
+
 ## v3.5
 - Clear on/off look for Keep and Restrict: an inactive button is grey and outlined; an active one is solid green (Kept) or red (Restricted) with a check mark, and the whole app row gets a green or red side bar
 - New bottom bar: icons, active tab highlighted with a pill, safe-area padding, no focus box

@@ -1,0 +1,7 @@
+# Context rules: first matching rule wins. Checked every 5 minutes.
+# Conditions: wifi:<network name>  bt:<device name>  charging  night  always
+# Settings:   PROFILE=1|2|3  FORCE_DOZE=0|1  NIGHT_MODE=0|1  AUTO_LIMIT_APPS=0|1  WATCHDOG=0|1  DATA=off
+# Examples (remove the # to use):
+# wifi:MyHomeWiFi => PROFILE=1 DATA=off
+# bt:My Car => PROFILE=1
+# charging => PROFILE=1

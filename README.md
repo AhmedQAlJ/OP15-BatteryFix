@@ -32,6 +32,15 @@ In KernelSU open the module and tap the settings (WebUI) button: change profile,
 - **Night mode**, **auto-protect** for chat/call apps, optional **refresh-rate cap**
 - **Backup / restore** of settings (restored automatically after a fresh install)
 
+## Smart features (v4.0)
+- **Why it wakes up**: kernel wake-up sources explained in plain words. Help grow the dictionary in `module/data/wakeups.txt`.
+- **Morning report**: a notification after each night: %/h, wake-ups, main cause, top app.
+- **Update watch**: warns when an app drains much more after an update.
+- **Auto-tune** (opt-in): tests force Doze and night mode on alternate nights and keeps what saves more.
+- **Freeze timers**: stop chosen apps N minutes after the screen turns off.
+- **Rules** (`rules.txt`): e.g. `wifi:MyHome => PROFILE=1 DATA=off`, `bt:My Car => PROFILE=1`.
+- **Share drain report**: opens a pre-filled GitHub issue; matching reports go into `module/data/known_drainers.txt`.
+
 ## Wakelock watchdog
 Every 5 minutes the module checks for apps that hold a job wakelock longer than `WATCHDOG_MIN` minutes (default 15). Such apps are force-stopped and background-restricted (whitelisted apps are skipped).
 

@@ -76,6 +76,16 @@
   .app.kp { border-inline-start:4px solid var(--ok); padding-inline-start:8px; }
   #toast { position:fixed; bottom:140px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:40; max-width:90vw; text-align:center; }
   #toast.on { opacity:1; }
+  .big { font-size:30px; font-weight:700; line-height:1.1; }
+  .good { color:var(--ok); } .mid { color:var(--warn); } .high { color:var(--bad); }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:54px; margin-top:10px; }
+  .bars div { flex:1; border-radius:6px 6px 2px 2px; background:var(--acc); min-height:3px; position:relative; }
+  .bars span { position:absolute; bottom:-16px; left:0; right:0; text-align:center; font-size:10px; color:var(--mut); }
+  .cause { padding:8px 0; border-bottom:1px solid var(--bd); }
+  .cause b { display:block; font-size:14px; }
+  .cause span { font-size:12px; color:var(--mut); }
+  .meter { height:6px; border-radius:3px; background:var(--bd); margin-top:5px; overflow:hidden; }
+  .meter i { display:block; height:100%; background:var(--warn); }
 </style>
 </head>
 <body>
@@ -86,6 +96,25 @@
   <div class="card">
     <h2 data-i18n="status"></h2>
     <div class="stat" id="statBox"></div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="lastNight"></h2>
+    <div id="nightBox"></div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="causes"></h2>
+    <div class="mut" data-i18n="causesHint"></div>
+    <div id="causeBox"></div>
+  </div>
+  <div class="card" id="updCard" hidden>
+    <h2 data-i18n="updates"></h2>
+    <div class="mut" data-i18n="updatesHint"></div>
+    <div id="updBox"></div>
+  </div>
+  <div class="card" id="knownCard" hidden>
+    <h2 data-i18n="known"></h2>
+    <div class="mut" data-i18n="knownHint"></div>
+    <div id="knownBox"></div>
   </div>
   <div class="card">
     <h2 data-i18n="alerts"></h2>
@@ -145,6 +174,19 @@
     <pre id="out" hidden></pre>
   </div>
   <div class="card">
+    <h2 data-i18n="rules"></h2>
+    <div class="mut" data-i18n="rulesHint"></div>
+    <textarea id="rules" style="min-height:130px;margin-top:8px"></textarea>
+    <button id="saveRules" data-i18n="saveRules"></button>
+    <button id="detect" class="sec" data-i18n="detect"></button>
+    <pre id="detectOut" hidden></pre>
+  </div>
+  <div class="card">
+    <h2 data-i18n="tune"></h2>
+    <div class="mut" data-i18n="tuneHint"></div>
+    <pre id="tuneOut"></pre>
+  </div>
+  <div class="card">
     <div class="row"><span><span data-i18n="askConfirm"></span><br><span class="mut" data-i18n="askConfirmD"></span></span><input type="checkbox" id="askConfirm"></div>
   </div>
   <div class="card">
@@ -199,7 +241,19 @@ const T = {
   f_NIGHT_MODE:'Night mode (aggressive at night)', f_NIGHT_START:'Night starts (hour 0-23)', f_NIGHT_END:'Night ends (hour 0-23)',
   f_GMS_CLEANUP:'Disable Google analytics components', f_OPLUS_TELEMETRY:'Disable ColorOS telemetry apps (OnePlus/OPPO/realme)',
   f_REFRESH_CAP:'Screen refresh cap (Hz, 0 = off)', d_REFRESH_CAP:'Some ROMs ignore this', f_HISTORY:'Record battery history',
-  f_FREEZER:'Cached app freezer', d_FREEZER:'AOSP freezer; ColorOS has its own', f_KERNEL_QUIET:'Silence kernel logging'
+  f_FREEZER:'Cached app freezer', d_FREEZER:'AOSP freezer; ColorOS has its own', f_KERNEL_QUIET:'Silence kernel logging',
+  g_smart:'Smart', f_MORNING_REPORT:'Morning report', d_MORNING_REPORT:'A notification after each night (3 h+ screen off): drain, wake-ups, main cause, top app',
+  f_UPDATE_WATCH:'Watch app updates', d_UPDATE_WATCH:'Warns when an app drains much more at night after it updated',
+  f_AUTOTUNE:'Auto-tune', d_AUTOTUNE:'Tries force Doze and night mode on alternate nights (2 nights each) and keeps whatever saves more',
+  lastNight:'Last night', noNights:'No full night recorded yet. Leave the screen off for 3 h or more without charging.',
+  nightLine:'{h} h screen off: {a}% -> {b}% · {w} wake-ups', mainCause:'Main cause', topApp:'Top app', perHour:'%/h',
+  causes:'Why it wakes up', causesHint:'Kernel wake-up sources since boot, in plain words. Unknown ones: please report them on GitHub.', wakeups:'wake-ups',
+  updates:'Updates that increased drain', updatesHint:'These apps drain much more at night since their last update.', updDrain:'drains more since update',
+  known:'Known issues', knownHint:'Community reports about apps you have installed.',
+  freezeAfter:'Freeze after screen off', freezeHint:'Stops the app this long after the screen turns off, until you turn it on again (checked every 5 min).', off:'Off', min:'min',
+  share:'Share drain report', shareHint:'Opens a pre-filled GitHub issue in your browser. Nothing is sent until you press Submit there. This is the text:',
+  rules:'Rules', rulesHint:'Change settings by situation. First matching rule wins, checked every 5 min. Conditions: wifi:<name>, bt:<device>, charging, night, always. Settings: PROFILE, FORCE_DOZE, NIGHT_MODE, AUTO_LIMIT_APPS, WATCHDOG, DATA=off.',
+  saveRules:'Save rules', detect:'What do you detect now?', tune:'Auto-tune', tuneHint:'Results of the nightly tests (knob, value, %/h).', open:'Open'
  },
  ar: {
   title:'موفّر البطارية', tabHome:'الرئيسية', tabApps:'التطبيقات', tabSettings:'الإعدادات', tabTools:'الأدوات',
@@ -232,7 +286,19 @@ const T = {
   f_NIGHT_MODE:'الوضع الليلي (قوي بالليل)', f_NIGHT_START:'بداية الليل (ساعة 0-23)', f_NIGHT_END:'نهاية الليل (ساعة 0-23)',
   f_GMS_CLEANUP:'تعطيل مكونات تحليلات جوجل', f_OPLUS_TELEMETRY:'تعطيل تطبيقات القياس بـ ColorOS (OnePlus/OPPO/realme)',
   f_REFRESH_CAP:'تحديد معدل تحديث الشاشة (Hz، 0 = إيقاف)', d_REFRESH_CAP:'بعض الأنظمة تتجاهله', f_HISTORY:'تسجيل سجل البطارية',
-  f_FREEZER:'تجميد التطبيقات المخزنة', d_FREEZER:'تجميد AOSP؛ ColorOS عنده نظام خاص', f_KERNEL_QUIET:'إسكات سجلات الكيرنل'
+  f_FREEZER:'تجميد التطبيقات المخزنة', d_FREEZER:'تجميد AOSP؛ ColorOS عنده نظام خاص', f_KERNEL_QUIET:'إسكات سجلات الكيرنل',
+  g_smart:'ذكي', f_MORNING_REPORT:'تقرير الصبح', d_MORNING_REPORT:'إشعار بعد كل ليلة (3 ساعات+ شاشة مطفية): الاستهلاك، مرات الصحيان، السبب، أكثر تطبيق',
+  f_UPDATE_WATCH:'مراقبة تحديثات التطبيقات', d_UPDATE_WATCH:'ينبهك إذا تطبيق صار يستهلك أكثر بالليل بعد ما تحدّث',
+  f_AUTOTUNE:'الضبط التلقائي', d_AUTOTUNE:'يجرب Doze القسري والوضع الليلي بليالي متناوبة (ليلتين لكل حالة) ويحتفظ بالأوفر',
+  lastNight:'الليلة الماضية', noNights:'ماكو ليلة كاملة مسجلة بعد. خلي الشاشة مطفية 3 ساعات أو أكثر بدون شحن.',
+  nightLine:'{h} ساعة شاشة مطفية: {a}% ← {b}% · صحى {w} مرة', mainCause:'السبب الأكبر', topApp:'أكثر تطبيق', perHour:'%/ساعة',
+  causes:'ليش الجهاز يصحى', causesHint:'مصادر صحيان الكيرنل من آخر إقلاع، بكلام مفهوم. المجهولة بلّغ عنها بـ GitHub.', wakeups:'مرة صحيان',
+  updates:'تحديثات زادت الاستنزاف', updatesHint:'هالتطبيقات صارت تستهلك أكثر بالليل من آخر تحديث.', updDrain:'يستهلك أكثر من بعد التحديث',
+  known:'مشاكل معروفة', knownHint:'بلاغات المجتمع عن تطبيقات منصبة عندك.',
+  freezeAfter:'تجميد بعد إطفاء الشاشة', freezeHint:'يوقف التطبيق بعد هالمدة من إطفاء الشاشة، لحد ما تفتحها (يتفحص كل 5 دقايق).', off:'إيقاف', min:'د',
+  share:'مشاركة تقرير الاستنزاف', shareHint:'يفتح بلاغ جاهز بـ GitHub بالمتصفح. ما ينرسل شي إلا إذا ضغطت Submit هناك. هذا النص:',
+  rules:'القواعد', rulesHint:'غيّر الإعدادات حسب الموقف. أول قاعدة تنطبق تشتغل، تتفحص كل 5 دقايق. الشروط: wifi:<الاسم>، bt:<الجهاز>، charging، night، always. الإعدادات: PROFILE، FORCE_DOZE، NIGHT_MODE، AUTO_LIMIT_APPS، WATCHDOG، DATA=off.',
+  saveRules:'حفظ القواعد', detect:'شنو تكشف هسه؟', tune:'الضبط التلقائي', tuneHint:'نتائج تجارب الليل (الخيار، القيمة، %/ساعة).', open:'فتح'
  }
 };
 let lang = 'en';
@@ -244,6 +310,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 // ================= what each option runs (shown to the user) =================
 const CMDS = {
+  MORNING_REPORT: 'cat /sys/class/wakeup/*/wakeup_count     # read-only, at screen off and screen on\ndumpsys batterystats --checkin            # read-only\ncmd notification post -t "Last night: ..." op15_morning ...',
+  UPDATE_WATCH: 'pm list packages -3 --show-versioncode   # read-only, every 6 h\ncmd notification post -t "Update increased drain: <pkg>" ...',
+  AUTOTUNE: 'writes /data/local/tmp/op15_tune.conf   # FORCE_DOZE=0|1 or NIGHT_MODE=0|1 for one night\nsed -i "s/^FORCE_DOZE=.*/FORCE_DOZE=<best>/" config.conf   # after 2 nights each',
   AUTO_LIMIT_APPS: 'am set-standby-bucket <pkg> rare        # profile 2\nam set-standby-bucket <pkg> restricted  # profile 3 / night\n(for every 3rd-party app not protected; repeated every 30 min)',
   WATCHDOG: 'am force-stop <pkg>\ncmd appops set <pkg> RUN_ANY_IN_BACKGROUND ignore\nam set-standby-bucket <pkg> restricted\n(only for unprotected apps holding a job wakelock > threshold; checked every 5 min)',
   ALERT: 'dumpsys batterystats --checkin     # read-only\ncmd notification post -t "Battery drain: <pkg>" ...',
@@ -260,6 +329,7 @@ const CMDS = {
   FORCE_DOZE_DELAY: 'delay used by force Doze above', NIGHT_START: 'night window start hour', NIGHT_END: 'night window end hour'
 };
 const GROUPS = [
+  ['g_smart', ['MORNING_REPORT', 'UPDATE_WATCH', 'AUTOTUNE']],
   ['g_limits', ['AUTO_LIMIT_APPS', 'AUTO_PROTECT', 'WATCHDOG', 'WATCHDOG_MIN', 'ALERT', 'ALERT_MAH']],
   ['g_sleep', ['FORCE_DOZE', 'FORCE_DOZE_DELAY', 'NIGHT_MODE', 'NIGHT_START', 'NIGHT_END']],
   ['g_clean', ['GMS_CLEANUP', 'OPLUS_TELEMETRY', 'KERNEL_QUIET']],
@@ -268,7 +338,7 @@ const GROUPS = [
 ];
 const NUM = { WATCHDOG_MIN:[3,120], ALERT_MAH:[5,200], FORCE_DOZE_DELAY:[5,120], NIGHT_START:[0,23], NIGHT_END:[0,23], REFRESH_CAP:[0,144] };
 const KEYS = ['PROFILE', ...GROUPS.flatMap(g => g[1])];
-const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', ALERT:'1', ALERT_MAH:'20', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', NIGHT_MODE:'0', NIGHT_START:'0', NIGHT_END:'6', AUTO_PROTECT:'1', REFRESH_CAP:'0', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'0', KERNEL_QUIET:'1', REAPPLY_EVERY:'1800' };
+const DEFAULTS = { PROFILE:'2', AUTO_LIMIT_APPS:'1', WATCHDOG:'1', WATCHDOG_MIN:'15', ALERT:'1', ALERT_MAH:'20', FORCE_DOZE:'0', FORCE_DOZE_DELAY:'10', NIGHT_MODE:'0', NIGHT_START:'0', NIGHT_END:'6', AUTO_PROTECT:'1', REFRESH_CAP:'0', HISTORY:'1', GMS_CLEANUP:'1', OPLUS_TELEMETRY:'1', FREEZER:'0', KERNEL_QUIET:'1', MORNING_REPORT:'1', UPDATE_WATCH:'1', AUTOTUNE:'0', REAPPLY_EVERY:'1800' };
 let cfg = {};
 const ctl = {};   // key -> { get(), set(v) }
 
@@ -282,13 +352,13 @@ function sh(cmd) {
 }
 const toast = m => { const e = $('toast'); e.textContent = m; e.className = 'on'; setTimeout(() => e.className = '', 2400); };
 const activity = [];
-function confirmDialog(label, shown) {
+function confirmDialog(label, shown, msg, okText) {
   return new Promise(resolve => {
     const d = $('dlg'); d.hidden = false; d.innerHTML = '';
     const h = document.createElement('h2'); h.textContent = label;
-    const m = document.createElement('div'); m.className = 'mut'; m.textContent = t('willRun');
+    const m = document.createElement('div'); m.className = 'mut'; m.textContent = msg || t('willRun');
     const p = document.createElement('pre'); p.className = 'cmd'; p.textContent = shown;
-    const go = document.createElement('button'); go.textContent = t('run'); go.onclick = () => { d.hidden = true; resolve(true); };
+    const go = document.createElement('button'); go.textContent = okText || t('run'); go.onclick = () => { d.hidden = true; resolve(true); };
     const no = document.createElement('button'); no.className = 'sec'; no.textContent = t('cancel'); no.onclick = () => { d.hidden = true; resolve(false); };
     d.append(h, m, p, go, no);
   });
@@ -539,6 +609,38 @@ async function openDetails(pkg) {
     '', `# ${t('forceStop')}  (runs immediately)`, stopCmd
   ].join('\n');
   det.append(pre); sheet.append(det);
+  // freeze timer
+  const fz = document.createElement('div'); fz.style.marginTop = '12px';
+  const fh = document.createElement('b'); fh.textContent = t('freezeAfter');
+  const fd = document.createElement('div'); fd.className = 'mut'; fd.textContent = t('freezeHint');
+  const chips = document.createElement('div'); chips.className = 'chips';
+  const cur = TO[pkg] || 0;
+  [0, 5, 15, 30, 60].forEach(m => {
+    const c = document.createElement('button'); c.className = 'chip' + (cur === m ? ' on' : ''); c.textContent = m ? `${m} ${t('min')}` : t('off');
+    c.onclick = async () => { if (m) TO[pkg] = m; else delete TO[pkg]; await saveTimeouts(`${t('freezeAfter')}: ${labels[pkg] || pkg} = ${m || t('off')}`); openDetails(pkg); };
+    chips.append(c);
+  });
+  fz.append(fh, fd, chips); sheet.append(fz);
+  const shb = document.createElement('button'); shb.className = 'sec'; shb.textContent = t('share'); shb.onclick = () => shareReport(pkg);
+  sheet.append(shb);
+}
+let TO = {};
+async function loadTimeouts() {
+  TO = {};
+  textLines((await sh(`cat ${DIR}/timeouts.txt 2>/dev/null`)).out).forEach(l => { const [p, m] = l.split(/\s+/); if (VALID.test(p) && +m > 0) TO[p] = +m; });
+}
+function saveTimeouts(label) {
+  const txt = '# package minutes (written by settings page)\n' + Object.keys(TO).map(p => `${p} ${TO[p]}`).join('\n') + '\n';
+  return run(label, `echo '${b64(txt)}' | base64 -d > ${DIR}/timeouts.txt`, { shown: `write ${DIR}/timeouts.txt\n` + txt });
+}
+const REPO = 'AhmedQAlJ/OP15-BatteryFix';
+async function shareReport(pkg) {
+  const r = await sh(`sh ${MOD}/smart.sh share ${pkg}`);
+  const body = r.out.trim() + '\n\nWhat I noticed:\n';
+  if (!(await confirmDialog(t('share'), body, t('shareHint'), t('open')))) return;
+  const enc = x => encodeURIComponent(x).replace(/'/g, '%27');
+  const url = `https://github.com/${REPO}/issues/new?labels=drain-report&title=${enc('Drain report: ' + pkg)}&body=${enc(body)}`;
+  await run(t('share'), `am start -a android.intent.action.VIEW -d '${url}'`, { shown: `am start -a android.intent.action.VIEW -d 'https://github.com/${REPO}/issues/new?...'   # opens your browser` });
 }
 
 // ================= alerts / history / drainers / status =================
@@ -587,6 +689,68 @@ async function loadStatus() {
   cell(t('lastApply'), kv.applied || t('never'));
   cell(t('version'), kv.ver || '?');
 }
+
+// ================= smart cards =================
+let DICT = [];
+async function loadDict() {
+  DICT = textLines((await sh(`cat ${MOD}/data/wakeups.txt 2>/dev/null`)).out).map(l => l.split('|')).filter(a => a.length >= 3).map(a => { try { return [new RegExp(a[0]), a[1], a[2]]; } catch (e) { return null; } }).filter(Boolean);
+}
+function explainName(n) { const l = (n || '').toLowerCase(); for (const d of DICT) if (d[0].test(l)) return lang === 'ar' ? d[2] : d[1]; return lang === 'ar' ? 'مصدر غير معروف' : 'Unknown source'; }
+const rateClass = r => r < 0.5 ? 'good' : r < 1 ? 'mid' : 'high';
+async function loadNights() {
+  const box = $('nightBox'); box.innerHTML = '';
+  const rows = textLines((await sh(`sh ${MOD}/smart.sh nights 7`)).out).map(l => l.split(',')).filter(a => a.length >= 9 && !isNaN(+a[4]));
+  if (!rows.length) { box.textContent = t('noNights'); return; }
+  const L = rows[rows.length - 1];
+  const big = document.createElement('div'); big.className = 'big ' + rateClass(+L[4]); big.textContent = `${(+L[4]).toFixed(2)} ${t('perHour')}`;
+  const line = document.createElement('div'); line.className = 'mut'; line.textContent = t('nightLine', { h: ((+L[1] - +L[0]) / 3600).toFixed(1), a: L[2], b: L[3], w: L[5] });
+  const cause = document.createElement('div'); cause.className = 'kv';
+  const c1 = document.createElement('span'); c1.textContent = t('mainCause'); const c2 = document.createElement('span'); c2.textContent = `${explainName(L[6])} (${L[6]})`; c2.style.textAlign = 'end';
+  cause.append(c1, c2);
+  box.append(big, line, cause);
+  if (L[7] && VALID.test(L[7])) { await fillLabels([L[7]]); box.append(appRow(L[7], `${t('topApp')} · ${(+L[8]).toFixed(1)} mAh`)); }
+  if (rows.length > 1) {
+    const bars = document.createElement('div'); bars.className = 'bars'; const mx = Math.max(...rows.map(a => +a[4]), 0.1);
+    rows.forEach(a => { const b = document.createElement('div'); b.className = rateClass(+a[4]); b.style.background = 'currentColor'; b.style.height = Math.max(6, (+a[4] / mx) * 100) + '%'; const sp = document.createElement('span'); sp.textContent = (+a[4]).toFixed(1); b.append(sp); bars.append(b); });
+    box.append(bars); const pad = document.createElement('div'); pad.style.height = '16px'; box.append(pad);
+  }
+}
+async function loadCauses() {
+  const box = $('causeBox'); box.innerHTML = '';
+  const rows = textLines((await sh(`sh ${MOD}/smart.sh causes 8`)).out).map(l => l.split('|')).filter(a => a.length >= 4 && +a[0] > 0);
+  const mx = Math.max(...rows.map(a => +a[0]), 1);
+  rows.forEach(a => {
+    const w = document.createElement('div'); w.className = 'cause';
+    const b = document.createElement('b'); b.textContent = lang === 'ar' ? a[3] : a[2];
+    const s2 = document.createElement('span'); s2.textContent = `${a[1]} · ${a[0]} ${t('wakeups')}`;
+    const m = document.createElement('div'); m.className = 'meter'; const i = document.createElement('i'); i.style.width = (+a[0] / mx * 100) + '%'; m.append(i);
+    w.append(b, s2, m); box.append(w);
+  });
+  if (!rows.length) box.textContent = t('noData');
+}
+async function loadUpdates() {
+  const now = Date.now() / 1000;
+  const rows = textLines((await sh(`cat ${DIR}/updates.log 2>/dev/null`)).out).map(l => l.split('|')).filter(a => a.length >= 5 && a[4] === '1' && now - +a[0] < 14 * 86400 && VALID.test(a[1]));
+  $('updCard').hidden = !rows.length; const box = $('updBox'); box.innerHTML = '';
+  await fillLabels(rows.map(a => a[1]));
+  rows.forEach(a => box.append(appRow(a[1], t('updDrain'))));
+}
+async function loadKnown() {
+  const rows = textLines((await sh(`sh ${MOD}/smart.sh known`)).out).map(l => l.split('|')).filter(a => a.length >= 3 && VALID.test(a[0]));
+  $('knownCard').hidden = !rows.length; const box = $('knownBox'); box.innerHTML = '';
+  await fillLabels(rows.map(a => a[0]));
+  rows.forEach(a => box.append(appRow(a[0], lang === 'ar' ? a[2] : a[1])));
+}
+async function loadRules() {
+  $('rules').value = (await sh(`cat ${DIR}/rules.txt 2>/dev/null`)).out;
+  $('tuneOut').textContent = (await sh(`sh ${MOD}/smart.sh tune`)).out || '-';
+}
+$('saveRules').onclick = async () => {
+  const txt = $('rules').value.replace(/\r/g, '') + '\n';
+  await run(t('saveRules'), `echo '${b64(txt)}' | base64 -d > ${DIR}/rules.txt`, { shown: `write ${DIR}/rules.txt\n` + txt });
+};
+$('detect').onclick = async () => { const r = await run(t('detect'), `sh ${MOD}/smart.sh detect`, { quiet: true }); const o = $('detectOut'); o.hidden = false; o.textContent = r ? r.out || '-' : ''; };
+function loadSmart() { return loadDict().then(() => Promise.all([loadNights(), loadCauses(), loadUpdates(), loadKnown(), loadRules(), loadTimeouts()])); }
 
 // ================= tools =================
 function show(text) { const o = $('out'); o.hidden = false; o.textContent = text; }
@@ -638,11 +802,11 @@ function applyLang() {
 }
 $('langBtn').onclick = () => {
   lang = lang === 'ar' ? 'en' : 'ar'; lsSet('lang', lang);
-  applyLang(); renderApps(); renderAlerts(); drawHistory(); loadDrain(); loadStatus();
+  applyLang(); renderApps(); renderAlerts(); drawHistory(); loadDrain(); loadStatus(); loadNights(); loadCauses(); loadKnown();
 };
 
 applyLang();
-load().then(() => { markDirty(); loadStatus(); drawHistory(); renderAlerts(); loadApps().then(loadDrain); });
+load().then(() => { markDirty(); loadStatus(); loadSmart(); drawHistory(); renderAlerts(); loadApps().then(loadDrain); });
 </script>
 </body>
 </html>

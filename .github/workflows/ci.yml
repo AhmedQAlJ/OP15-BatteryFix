@@ -20,6 +20,12 @@ jobs:
             bad=$(grep -vE '^[[:space:]]*(#.*)?$|^[a-z0-9_]+(\.[a-z0-9_]+)+$' "$f" || true)
             if [ -n "$bad" ]; then echo "Invalid lines in $f:"; echo "$bad"; exit 1; fi
           done
+      - name: Validate data files
+        run: |
+          bad=$(grep -vE '^[[:space:]]*(#.*)?$|^[^|]+\|[^|]+\|[^|]+$' module/data/wakeups.txt || true)
+          [ -z "$bad" ] || { echo "Invalid lines in wakeups.txt:"; echo "$bad"; exit 1; }
+          bad=$(grep -vE '^[[:space:]]*(#.*)?$|^[a-z0-9_]+(\.[a-zA-Z0-9_]+)+\|[^|]+\|[^|]+$' module/data/known_drainers.txt || true)
+          [ -z "$bad" ] || { echo "Invalid lines in known_drainers.txt:"; echo "$bad"; exit 1; }
       - name: WebUI script syntax
         run: |
           python3 - <<'EOF'

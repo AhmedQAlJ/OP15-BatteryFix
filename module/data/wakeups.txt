@@ -1,0 +1,42 @@
+# Kernel wake-up source dictionary (community). One rule per line:
+# regex (lower-case, awk ERE, no "|")|English explanation|Arabic explanation
+# First matching rule wins. Add the names you see in your report and open a pull request.
+ipa_ws|Mobile data traffic (modem IP accelerator)|ترافيك بيانات الموبايل (معالج الشبكة بالمودم)
+^ipa|Mobile data traffic (modem IP accelerator)|ترافيك بيانات الموبايل (معالج الشبكة بالمودم)
+rmnet|Mobile data interface|واجهة بيانات الموبايل
+qrtr|Modem or DSP messages to the system (radio)|رسائل المودم للنظام (الشبكة)
+rmt_storage|Modem reading its own storage (radio activity)|المودم يقرأ ذاكرته (نشاط شبكة)
+qmi|Modem service messages|رسائل خدمات المودم
+qwesd|Modem service messages|رسائل خدمات المودم
+radio-interface|Phone radio (calls, SMS, signal)|راديو الهاتف (مكالمات، رسائل، إشارة)
+ril|Phone radio (calls, SMS, signal)|راديو الهاتف (مكالمات، رسائل، إشارة)
+wlan|Wi-Fi|الواي فاي
+cnss|Wi-Fi chip|شريحة الواي فاي
+wifi|Wi-Fi|الواي فاي
+bluetooth|Bluetooth|البلوتوث
+btpower|Bluetooth|البلوتوث
+hci|Bluetooth|البلوتوث
+timerfd|Timers scheduled by apps or the system|مؤقتات من التطبيقات أو النظام
+alarmtimer|Alarms scheduled by apps or the system|منبهات مجدولة من التطبيقات أو النظام
+alarm|Alarms scheduled by apps or the system|منبهات مجدولة من التطبيقات أو النظام
+rtc|Hardware clock alarm (scheduled wake-up)|منبه ساعة الجهاز (صحيان مجدول)
+sensor|Sensors (motion, step counter, pick-up)|الحساسات (حركة، عداد خطوات، رفع الجهاز)
+powermanagerservice.wakelocks|Apps holding wakelocks (see top apps)|تطبيقات ماسكة wakelock (شوف أكثر التطبيقات)
+powermanagerservice.display|Screen on|الشاشة شغالة
+ucsi|Charging port / USB|منفذ الشحن / USB
+usb|Charging port / USB|منفذ الشحن / USB
+charger|Charging|الشحن
+battery|Battery chip|شريحة البطارية
+pmic|Power chip (charging, battery)|شريحة الطاقة (شحن، بطارية)
+glink|Internal chip messages (charging, sensors)|رسائل داخلية بين الشرائح (شحن، حساسات)
+gpio_key|Power or volume button|زر التشغيل أو الصوت
+power_key|Power button|زر التشغيل
+touch|Touch screen|شاشة اللمس
+fingerprint|Fingerprint sensor|حساس البصمة
+goodix|Fingerprint or touch chip|شريحة البصمة أو اللمس
+nfc|NFC|NFC
+audio|Audio|الصوت
+adsp|Audio / sensor DSP|المعالج الصوتي / الحساسات
+^event[0-9]|Input device events|أحداث جهاز إدخال
+netlink|Network events|أحداث الشبكة
+eventpoll|System event polling|انتظار أحداث النظام

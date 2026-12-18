@@ -1,0 +1,3 @@
+# Community list of app versions reported to drain battery with the screen off.
+# Filled from "Share drain report" issues on GitHub after several matching reports.
+# One line per app: package|English note|Arabic note

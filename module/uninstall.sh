@@ -3,6 +3,8 @@ MODDIR=${0%/*}
 CFGDIR=/data/adb/op15_battery_fix
 . $MODDIR/lib.sh
 cmd deviceidle unforce >/dev/null 2>&1
+[ -f /data/local/tmp/op15_dataoff ] && svc data enable
+rm -f /data/local/tmp/op15_dataoff /data/local/tmp/op15_ctx.conf /data/local/tmp/op15_tune.conf /data/local/tmp/op15_frozen /data/local/tmp/op15_sess*
 rm -f /data/local/tmp/op15_screenoff_ticks /data/local/tmp/op15_night_active
 sdel system peak_refresh_rate
 sdel system min_refresh_rate

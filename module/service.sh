@@ -11,6 +11,7 @@ sleep 60
 REAPPLY_EVERY=1800
 . $CFGDIR/config.conf
 
+sh $MODDIR/smart.sh boot
 sh $MODDIR/apply.sh full
 sh $MODDIR/apply.sh learn
 sh $MODDIR/apply.sh night
@@ -23,6 +24,7 @@ every=$(( ${REAPPLY_EVERY:-1800} / 300 ))
 while true; do
   sleep 300
   n=$((n + 1))
+  sh $MODDIR/smart.sh tick
   sh $MODDIR/apply.sh watchdog
   sh $MODDIR/apply.sh night
   sh $MODDIR/apply.sh doze

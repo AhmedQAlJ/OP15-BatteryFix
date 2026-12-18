@@ -1,0 +1,2 @@
+# Freeze an app N minutes after the screen turns off (until the screen is on again).
+# One per line: package minutes     e.g.  com.facebook.katana 10

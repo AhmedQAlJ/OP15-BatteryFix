@@ -11,6 +11,8 @@ PROFILE=2; AUTO_LIMIT_APPS=1; GMS_CLEANUP=1; OPLUS_TELEMETRY=1; FREEZER=0; KERNE
 WATCHDOG=1; WATCHDOG_MIN=15; FORCE_DOZE=0; FORCE_DOZE_DELAY=10; HISTORY=1; ALERT=1; ALERT_MAH=20
 NIGHT_MODE=0; NIGHT_START=0; NIGHT_END=6; AUTO_PROTECT=1; REFRESH_CAP=0
 . $CFGDIR/config.conf
+# temporary overrides: context rules, then auto-tune (written by smart.sh, digits only)
+for f in /data/local/tmp/op15_ctx.conf /data/local/tmp/op15_tune.conf; do [ -f $f ] && . $f; done
 
 clean() { grep -v '^[[:space:]]*#' "$1" 2>/dev/null | grep -v '^[[:space:]]*$' | tr -d '\r'; }
 PROT=/data/local/tmp/op15_protected.txt
