@@ -1,4 +1,6 @@
-# OP15 Battery Drain Fix
+# Battery Guardian
+
+> Formerly "OP15 Battery Drain Fix". Module id and repository name are unchanged so updates keep working.
 
 [العربية](README.ar.md) | MIT licensed
 

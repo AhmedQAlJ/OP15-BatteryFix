@@ -1,7 +1,7 @@
 #!/system/bin/sh
 CFGDIR=/data/adb/op15_battery_fix
 OLD=/data/adb/modules/op15_battery_fix
-ui_print "- OP15 Battery Drain Fix"
+ui_print "- Battery Guardian"
 mkdir -p $CFGDIR
 # After a fresh flash: restore settings from backup if present
 if [ ! -f $CFGDIR/config.conf ] && [ -f /sdcard/Download/op15_settings.tar.gz ]; then

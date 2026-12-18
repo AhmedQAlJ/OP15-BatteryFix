@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Battery Fix</title>
+<title>Battery Guardian</title>
 <style>
   :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --fg:#14171a; --mut:#6b7280; --acc:#2563eb; --accbg:#2563eb18; --bd:#e5e7eb; --warn:#d97706; --ok:#16a34a; --bad:#dc2626; }
   @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --fg:#e8eaed; --mut:#9aa0a6; --acc:#6ea0ff; --accbg:#6ea0ff1f; --bd:#2a2e36; --warn:#f0a53a; --ok:#4ade80; --bad:#f87171; } }
@@ -217,7 +217,7 @@ const $ = id => document.getElementById(id);
 // ================= strings =================
 const T = {
  en: {
-  title:'Battery Fix', tabHome:'Home', tabApps:'Apps', tabSettings:'Settings', tabTools:'Tools',
+  title:'Battery Guardian', tabHome:'Home', tabApps:'Apps', tabSettings:'Settings', tabTools:'Tools',
   status:'Status', battery:'Battery', service:'Service', svcOn:'running', svcOff:'not running - reboot', lastApply:'Last applied', never:'not yet', version:'Version', profile:'Profile',
   p1:'1 - Mild', p1d:'Radio scans and log cleanup only. No notification delay.',
   p2:'2 - Balanced (recommended)', p2d:'Adds lower standby priority for apps you do not use.',
@@ -262,7 +262,7 @@ const T = {
   saveRules:'Save rules', detect:'What do you detect now?', tune:'Auto-tune', tuneHint:'Results of the nightly tests (knob, value, %/h).', open:'Open'
  },
  ar: {
-  title:'موفّر البطارية', tabHome:'الرئيسية', tabApps:'التطبيقات', tabSettings:'الإعدادات', tabTools:'الأدوات',
+  title:'حارس البطارية', tabHome:'الرئيسية', tabApps:'التطبيقات', tabSettings:'الإعدادات', tabTools:'الأدوات',
   status:'الحالة', battery:'البطارية', service:'الخدمة', svcOn:'تشتغل', svcOff:'ما تشتغل - أعد التشغيل', lastApply:'آخر تطبيق', never:'لحد الآن لا', version:'الإصدار', profile:'البروفايل',
   p1:'1 - خفيف', p1d:'إيقاف فحص الراديو وتنظيف السجلات فقط. بدون تأخير إشعارات.',
   p2:'2 - متوازن (موصى به)', p2d:'يضيف خفض أولوية التطبيقات اللي ما تستخدمها.',
@@ -415,7 +415,7 @@ function renderActivity() {
 // ================= file helpers =================
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
 const parseConf = text => { const o = {}; text.split('\n').forEach(l => { const m = l.match(/^\s*([A-Z_]+)=(.*)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
-const confText = () => '# OP15 Battery Fix config (written by settings page)\n' + Object.keys(cfg).map(k => `${k}=${cfg[k]}`).join('\n') + '\n';
+const confText = () => '# Battery Guardian config (written by settings page)\n' + Object.keys(cfg).map(k => `${k}=${cfg[k]}`).join('\n') + '\n';
 const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'));
 const textLines = s => s.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'));
 

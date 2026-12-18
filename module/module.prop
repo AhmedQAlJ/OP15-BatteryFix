@@ -1,6 +1,6 @@
 id=op15_battery_fix
-name=OP15 Battery Drain Fix
-version=v4.2
-versionCode=119
+name=Battery Guardian
+version=v4.3
+versionCode=120
 author=Claude
 description=Battery drain fix (tuned on OnePlus 15 / ColorOS 17, works on most Android 12+): auto app limits, wakelock watchdog, drain alerts, community app lists, EN/AR settings page. Updates via GitHub.

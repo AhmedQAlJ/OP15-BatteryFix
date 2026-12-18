@@ -4,12 +4,14 @@ OUT=/sdcard/Download/op15_report.txt
 MODDIR=${0%/*}
 CFGDIR=/data/adb/op15_battery_fix
 {
-  echo "=== OP15 Battery Fix report $(date) ==="
+  echo "=== Battery Guardian report $(date) ==="
   echo "module: $(grep '^version=' $MODDIR/module.prop)"
   echo
   echo "=== config ==="; cat $CFGDIR/config.conf 2>/dev/null
   echo
   echo "=== doctor ==="; sh $MODDIR/doctor.sh
+  echo
+  echo "=== boot guard ==="; echo "count=$(cat $CFGDIR/bootcount 2>/dev/null)"; tail -n 5 $CFGDIR/bootguard.log 2>/dev/null
   echo
   echo "=== service loops (pid, running time, path) ==="; ps -A -o PID,ETIME,ARGS 2>/dev/null | grep 'op15_battery_fix/service.sh' | grep -v grep
   echo

@@ -1,5 +1,9 @@
 # Changelog
 
+## v4.3
+- Boot-loop guard (`post-fs-data.sh`): counts boots that did not stay stable for 5 minutes; on the 3rd in a row the module disables itself and writes `bootguard.log`. The report shows the counter and log. Re-enable the module in KernelSU afterwards
+- Renamed to "Battery Guardian" (display name only; module id, update channel and repository are unchanged)
+
 ## v4.2
 - Fix: several copies of the background loop could run at the same time (a user report showed old-format log lines and history points every 2-5 min instead of 15). The loop now stops older copies at start and exits if a newer copy takes over; the health check warns when more than one runs; the report lists them
 - Fix: battery-stats summary in the report was empty in v4.1

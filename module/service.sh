@@ -12,6 +12,8 @@ echo $$ > $PIDF
 rm -f /data/local/tmp/op15_screenoff_ticks
 
 until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 5; done
+# the guard may have disabled the module during this boot
+[ -f $MODDIR/disable ] && exit 0
 sleep 60
 
 REAPPLY_EVERY=1800
@@ -29,6 +31,7 @@ every=$(( ${REAPPLY_EVERY:-1800} / 300 ))
 [ "$every" -lt 1 ] && every=1
 while true; do
   sleep 300
+  echo 0 > $CFGDIR/bootcount   # this boot is stable: reset the boot-loop guard
   # a newer loop took over, or this copy is not the installed module: stop
   [ "$(cat $PIDF 2>/dev/null)" = "$$" ] || exit 0
   [ "$MODDIR" = /data/adb/modules/op15_battery_fix ] || exit 0

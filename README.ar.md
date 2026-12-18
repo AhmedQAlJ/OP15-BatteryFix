@@ -1,4 +1,4 @@
-# OP15 Battery Fix (بالعربي)
+# حارس البطارية - Battery Guardian (بالعربي)
 
 موديول KernelSU لتقليل استنزاف البطارية في OnePlus 15 (ColorOS 17).
 
