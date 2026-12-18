@@ -167,7 +167,7 @@ const T = {
   p2:'2 - Balanced (recommended)', p2d:'Adds lower standby priority for apps you do not use.',
   p3:'3 - Aggressive', p3d:'Adds fast Doze and restricted standby. Notifications from unprotected apps may be delayed.',
   alerts:'Drain alerts', alertsHint:'Apps that used a lot of battery while the screen was off. Tap an app for details.', noAlerts:'No alerts yet.',
-  appsHint:'Keep = never limit (my list). Restrict = hard-limit in the background (my list). Community lists are applied automatically and update with the module.',
+  appsHint:'Keep = never limit. Restrict = hard-limit in the background. Both apply instantly and are saved automatically (they exclude each other). Community lists are applied automatically and update with the module.',
   advanced:'Advanced: edit my lists as text', myKeepTxt:'My protected apps (one package per line)', myRestrictTxt:'My restricted apps (one package per line)',
   history:'Battery history', drainers:'Top drainers', drainersHint:'Since last reset (the module resets at boot).', refresh:'Refresh',
   save:'Save', unsaved:'Unsaved changes', saved:'Saved', pressSave:'Not saved yet - press Save',
@@ -200,7 +200,7 @@ const T = {
   p2:'2 - متوازن (موصى به)', p2d:'يضيف خفض أولوية التطبيقات اللي ما تستخدمها.',
   p3:'3 - قوي', p3d:'يضيف Doze سريع وتقييد قوي. إشعارات التطبيقات غير المحمية ممكن تتأخر.',
   alerts:'تنبيهات الاستنزاف', alertsHint:'تطبيقات استهلكت بطارية كثير والشاشة مطفية. اضغط على التطبيق للتفاصيل.', noAlerts:'ماكو تنبيهات لحد الآن.',
-  appsHint:'حماية = ما يتقيّد أبداً (قائمتي). تقييد = تقييد قوي بالخلفية (قائمتي). القوائم المجتمعية تنطبق تلقائياً وتتحدث مع الموديول.',
+  appsHint:'حماية = ما يتقيّد أبداً. تقييد = تقييد قوي بالخلفية. الاثنين يتطبقون فوراً وينحفظون تلقائياً (واحد يلغي الثاني). القوائم المجتمعية تنطبق تلقائياً وتتحدث مع الموديول.',
   advanced:'متقدم: تعديل قوائمي كنص', myKeepTxt:'تطبيقاتي المحمية (حزمة بكل سطر)', myRestrictTxt:'تطبيقاتي المقيّدة (حزمة بكل سطر)',
   history:'سجل البطارية', drainers:'أكثر التطبيقات استهلاكاً', drainersHint:'من آخر تصفير (الموديول يصفّر عند الإقلاع).', refresh:'تحديث',
   save:'حفظ', unsaved:'تغييرات غير محفوظة', saved:'انحفظ', pressSave:'ما انحفظ بعد - اضغط حفظ',
@@ -324,9 +324,14 @@ const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(x => x && 
 const textLines = s => s.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#'));
 
 // ================= dirty tracking =================
-let baseline = '';
-const stateKey = () => KEYS.map(k => ctl[k] ? ctl[k].get() : '').join(',') + '|' + $('whitelist').value + '|' + $('apps').value;
-function markDirty() { $('savebar').hidden = (stateKey() === baseline); }
+let baseCfg = '', baseWl = '', baseApps = '';
+const cfgKey = () => KEYS.map(k => ctl[k] ? ctl[k].get() : '').join(',');
+function markDirty() { $('savebar').hidden = (cfgKey() === baseCfg && $('whitelist').value === baseWl && $('apps').value === baseApps); }
+function setBase() { baseCfg = cfgKey(); baseWl = $('whitelist').value; baseApps = $('apps').value; markDirty(); }
+let WL = new Set(), RS = new Set();
+function syncSets() { WL = new Set(lines('whitelist')); RS = new Set(lines('apps')); }
+$('whitelist').oninput = () => { syncSets(); markDirty(); };
+$('apps').oninput = () => { syncSets(); markDirty(); };
 
 // ================= settings UI =================
 function buildProfile() {
@@ -381,7 +386,7 @@ async function load() {
   KEYS.forEach(k => { if (ctl[k]) ctl[k].set(cfg[k]); });
   $('whitelist').value = (await sh(`cat ${DIR}/whitelist.txt`)).out;
   $('apps').value = (await sh(`cat ${DIR}/apps.txt`)).out;
-  baseline = stateKey(); markDirty();
+  syncSets(); setBase();
 }
 async function save(quiet) {
   KEYS.forEach(k => { cfg[k] = ctl[k].get(); });
@@ -389,7 +394,7 @@ async function save(quiet) {
   const cmd = files.map(([n, txt]) => `echo '${b64(txt)}' | base64 -d > ${DIR}/${n}`).join(' && ');
   const shown = files.map(([n, txt]) => `write ${DIR}/${n}   # ${txt.length} bytes`).join('\n');
   const r = await run(t('save'), cmd, { shown, quiet: true });
-  if (r && r.code === 0) { baseline = stateKey(); markDirty(); if (!quiet) toast(t('saved')); }
+  if (r && r.code === 0) { setBase(); if (!quiet) toast(t('saved')); }
   else toast(t('failed'));
   return r;
 }
@@ -397,15 +402,43 @@ async function save(quiet) {
 // ================= apps =================
 const labels = {};
 let installed = [], learned = new Set(), commProt = new Set(), commSuggest = new Set(), filter = 'all';
-function toggleList(id, pkg) {
-  if (!VALID.test(pkg)) return;
+// Keep / Restrict apply immediately: the list file is written and the app's limits are set right away (no Save needed).
+let chain = Promise.resolve();
+function writeList(id) {
+  const file = id === 'whitelist' ? 'whitelist.txt' : 'apps.txt', txt = $(id).value;
+  if (id === 'whitelist') baseWl = txt; else baseApps = txt;
+  chain = chain.then(() => run(t('save') + ' ' + file, `echo '${b64(txt)}' | base64 -d > ${DIR}/${file}`, { shown: `write ${DIR}/${file}`, quiet: true }));
+  return chain;
+}
+function setIn(id, pkg, on) {
   const cur = lines(id), i = cur.indexOf(pkg);
-  if (i >= 0) cur.splice(i, 1); else cur.push(pkg);
-  $(id).value = cur.join('\n') + '\n';
-  renderApps(); renderAlerts(); markDirty(); toast(t('pressSave'));
+  if (on && i < 0) cur.push(pkg); if (!on && i >= 0) cur.splice(i, 1);
+  $(id).value = cur.length ? cur.join('\n') + '\n' : '';
+}
+function paint(pkg) {
+  document.querySelectorAll(`button[data-pkg="${pkg}"]`).forEach(b => { b.className = 'sm ' + ((b.dataset.list === 'whitelist' ? WL : RS).has(pkg) ? 'on' : 'sec'); });
+}
+const RESTRICT_ON = p => `cmd appops set ${p} RUN_IN_BACKGROUND ignore; cmd appops set ${p} RUN_ANY_IN_BACKGROUND ignore; cmd appops set ${p} WAKE_LOCK ignore; am set-standby-bucket ${p} restricted`;
+const RESTRICT_OFF = p => `cmd appops set ${p} RUN_IN_BACKGROUND default; cmd appops set ${p} RUN_ANY_IN_BACKGROUND default; cmd appops set ${p} WAKE_LOCK default; am set-standby-bucket ${p} working`;
+async function toggleList(id, pkg) {
+  if (!VALID.test(pkg)) return;
+  const isKeep = id === 'whitelist', other = isKeep ? 'apps' : 'whitelist';
+  const on = !(isKeep ? WL : RS).has(pkg), wasOther = (isKeep ? RS : WL).has(pkg);
+  setIn(id, pkg, on);
+  const touched = [id];
+  if (on && wasOther) { setIn(other, pkg, false); touched.push(other); }   // Keep and Restrict exclude each other
+  syncSets(); paint(pkg);
+  touched.forEach(x => writeList(x));
+  markDirty();
+  await chain;
+  const name = labels[pkg] || pkg;
+  let cmd;
+  if (!isKeep) cmd = on ? RESTRICT_ON(pkg) : RESTRICT_OFF(pkg);
+  else cmd = (on && wasOther ? RESTRICT_OFF(pkg) : (on ? `am set-standby-bucket ${pkg} working` : ''));
+  if (cmd) await run(`${t(isKeep ? 'keep' : 'restrict')}${on ? '' : ' (off)'}: ${name}`, cmd);
 }
 function appRow(pkg, sub) {
-  const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
+  const wl = WL, rs = RS;
   const row = document.createElement('div'); row.className = 'app';
   const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = (labels[pkg] || pkg)[0].toUpperCase();
   if (!pkg.startsWith('uid:')) {
@@ -420,8 +453,8 @@ function appRow(pkg, sub) {
   const p = document.createElement('span'); p.textContent = sub ? sub + '  |  ' + pkg : pkg;
   nm.append(b, p); if (!pkg.startsWith('uid:')) nm.onclick = () => openDetails(pkg); row.append(nm);
   if (!pkg.startsWith('uid:')) {
-    const k = document.createElement('button'); k.className = 'sm ' + (wl.has(pkg) ? 'on' : 'sec'); k.textContent = t('keep'); k.onclick = () => toggleList('whitelist', pkg);
-    const r = document.createElement('button'); r.className = 'sm ' + (rs.has(pkg) ? 'on' : 'sec'); r.textContent = t('restrict'); r.onclick = () => toggleList('apps', pkg);
+    const k = document.createElement('button'); k.className = 'sm ' + (wl.has(pkg) ? 'on' : 'sec'); k.textContent = t('keep'); k.dataset.pkg = pkg; k.dataset.list = 'whitelist'; k.onclick = () => toggleList('whitelist', pkg);
+    const r = document.createElement('button'); r.className = 'sm ' + (rs.has(pkg) ? 'on' : 'sec'); r.textContent = t('restrict'); r.dataset.pkg = pkg; r.dataset.list = 'apps'; r.onclick = () => toggleList('apps', pkg);
     row.append(k, r);
   }
   return row;
@@ -436,7 +469,7 @@ function buildFilters() {
 }
 function renderApps() {
   const box = $('appList'), q = $('q').value.trim().toLowerCase();
-  const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
+  const wl = WL, rs = RS;
   const all = Array.from(new Set([...installed, ...wl, ...rs]));
   const rank = p => rs.has(p) ? 0 : wl.has(p) ? 1 : (commProt.has(p) || learned.has(p)) ? 2 : commSuggest.has(p) ? 3 : 4;
   const pass = p => filter === 'all' || (filter === 'restricted' && rs.has(p)) || (filter === 'kept' && wl.has(p)) ||
@@ -476,9 +509,8 @@ async function openDetails(pkg) {
     const v = document.createElement('span'); v.textContent = kv[k] || '-'; v.style.textAlign = 'end'; v.style.wordBreak = 'break-word';
     row.append(a, v); sheet.append(row);
   });
-  const wl = new Set(lines('whitelist')), rs = new Set(lines('apps'));
-  const k = document.createElement('button'); k.className = wl.has(pkg) ? 'on' : 'sec'; k.textContent = t('keep'); k.onclick = () => { toggleList('whitelist', pkg); openDetails(pkg); };
-  const rb = document.createElement('button'); rb.className = rs.has(pkg) ? 'on' : 'sec'; rb.textContent = t('restrict'); rb.onclick = () => { toggleList('apps', pkg); openDetails(pkg); };
+  const k = document.createElement('button'); k.className = 'sm ' + (WL.has(pkg) ? 'on' : 'sec'); k.textContent = t('keep'); k.dataset.pkg = pkg; k.dataset.list = 'whitelist'; k.onclick = () => toggleList('whitelist', pkg);
+  const rb = document.createElement('button'); rb.className = 'sm ' + (RS.has(pkg) ? 'on' : 'sec'); rb.textContent = t('restrict'); rb.dataset.pkg = pkg; rb.dataset.list = 'apps'; rb.onclick = () => toggleList('apps', pkg);
   const stopCmd = `am force-stop ${pkg}`;
   const fs = document.createElement('button'); fs.className = 'warn'; fs.textContent = t('forceStop');
   fs.onclick = async () => { const res = await run(`${t('forceStop')}: ${labels[pkg] || pkg}`, stopCmd, { danger: true }); if (res) openDetails(pkg); };
@@ -488,10 +520,10 @@ async function openDetails(pkg) {
   const sm = document.createElement('summary'); sm.textContent = t('whatItDoes'); det.append(sm);
   const pre = document.createElement('pre'); pre.className = 'cmd';
   pre.textContent = [
-    `# ${t('restrict')}  (runs on next apply / reapply)`,
+    `# ${t('restrict')}  (runs immediately when you tap it, and again on every reapply)`,
     `cmd appops set ${pkg} RUN_IN_BACKGROUND ignore`, `cmd appops set ${pkg} RUN_ANY_IN_BACKGROUND ignore`,
     `cmd appops set ${pkg} WAKE_LOCK ignore`, `am set-standby-bucket ${pkg} restricted`,
-    '', `# ${t('keep')}`, `(never touched by auto-limit, watchdog or night mode)`,
+    '', `# ${t('keep')}`, `am set-standby-bucket ${pkg} working   # immediately; never touched by auto-limit, watchdog or night mode afterwards`,
     '', `# ${t('forceStop')}  (runs immediately)`, stopCmd
   ].join('\n');
   det.append(pre); sheet.append(det);

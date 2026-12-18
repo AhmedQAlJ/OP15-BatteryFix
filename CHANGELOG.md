@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.4
+- Keep / Restrict now apply instantly and save automatically (no Save button needed): the list file is written and the app's limits are set right away, with the exact command shown in the Activity log
+- Keep and Restrict exclude each other; turning Restrict off restores the app's background permissions
+- Fix: tapping Restrict no longer freezes the page (the whole app list was being rebuilt and re-read on every tap; now only the buttons change)
+
 ## v3.3
 - Fix: applying settings (and every boot) no longer resets battery statistics, so per-app drain and the report keep their data (found from a user report where all drain figures were empty right after Apply)
 - Report: kernel wakeup sources are now sorted by event count, so the real top sources show first
