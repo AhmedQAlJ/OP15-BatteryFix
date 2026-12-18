@@ -1,5 +1,9 @@
 # Changelog
 
+## v4.5
+- Fix: selecting text no longer selects the whole page; only the output boxes, text areas and search field are selectable. Copy buttons added to the report and detect outputs
+- Beta notice in the README and module description (tested on OnePlus 15 only)
+
 ## v4.4
 - Bugfix
 

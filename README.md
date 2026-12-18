@@ -1,5 +1,7 @@
 # Battery Guardian
 
+> **Beta.** Tested on one device (OnePlus 15, ColorOS 17 / Android 17) with KernelSU. Other devices are untested: use the Backup button first, keep the default settings, and avoid "soft reboot" from the root manager (do a normal reboot after installing or updating). The module disables itself after 3 unstable boots in a row. Please report your device and results through the "Drain report" issue template.
+
 > Formerly "OP15 Battery Drain Fix". Module id and repository name are unchanged so updates keep working.
 
 [العربية](README.ar.md) | MIT licensed

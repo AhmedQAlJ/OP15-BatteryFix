@@ -8,6 +8,9 @@
   :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --fg:#14171a; --mut:#6b7280; --acc:#2563eb; --accbg:#2563eb18; --bd:#e5e7eb; --warn:#d97706; --ok:#16a34a; --bad:#dc2626; }
   @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b21; --fg:#e8eaed; --mut:#9aa0a6; --acc:#6ea0ff; --accbg:#6ea0ff1f; --bd:#2a2e36; --warn:#f0a53a; --ok:#4ade80; --bad:#f87171; } }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body, button, h1, h2, h3, .card, .row, .app, .chip, #nav { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  pre, textarea, input[type=search], input[type=number] { -webkit-user-select:text; user-select:text; }
+  pre { overscroll-behavior:contain; }
   body { margin:0; padding:14px 14px 150px; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui,sans-serif; }
   h1 { font-size:20px; margin:0; }
   h2 { font-size:15px; margin:0 0 8px; }
@@ -177,6 +180,7 @@
     <button id="backup" class="sec" data-i18n="backup"></button>
     <button id="restore" class="warn" data-i18n="restore"></button>
     <pre id="out" hidden></pre>
+    <button id="copyOut" class="sec sm" hidden data-i18n="copy"></button>
   </div>
   <div class="card">
     <h2 data-i18n="rules"></h2>
@@ -185,6 +189,7 @@
     <button id="saveRules" data-i18n="saveRules"></button>
     <button id="detect" class="sec" data-i18n="detect"></button>
     <pre id="detectOut" hidden></pre>
+    <button id="copyDetect" class="sec sm" hidden data-i18n="copy"></button>
   </div>
   <div class="card">
     <h2 data-i18n="tune"></h2>
@@ -231,7 +236,7 @@ const T = {
   apply:'Save & apply now', report:'Drain report', log:'Show log', doctor:'Health check', mkreport:'Create report file', backup:'Backup settings', restore:'Restore settings',
   askConfirm:'Ask before running risky commands', askConfirmD:'Shows the exact command and waits for your OK (force stop, apply, restore).',
   activity:'Activity', activityHint:'Everything this page ran, with the exact command and its result.', noActivity:'Nothing yet.',
-  running:'Running…', willRun:'This will run:', run:'Run', cancel:'Cancel', ok:'OK', failed:'Failed', exit:'exit code', took:'took',
+  running:'Running…', copy:'Copy', copied:'Copied', willRun:'This will run:', run:'Run', cancel:'Cancel', ok:'OK', failed:'Failed', exit:'exit code', took:'took',
   keep:'Keep', restrict:'Restrict', keepOn:'✓ Kept', restrictOn:'✓ Restricted', search:'Search apps', loading:'Loading...', noApps:'No apps found.', noData:'No data yet.',
   fAll:'All', fRestricted:'Restricted', fKept:'Kept', fSuggested:'Suggested', fAuto:'Auto-protected',
   tagAuto:'auto-protected', tagCommunity:'protected (community)', tagSuggest:'suggested',
@@ -276,7 +281,7 @@ const T = {
   apply:'حفظ وتطبيق الآن', report:'تقرير الاستنزاف', log:'عرض السجل', doctor:'فحص الصحة', mkreport:'إنشاء ملف تقرير', backup:'نسخ احتياطي', restore:'استعادة الإعدادات',
   askConfirm:'اسألني قبل تشغيل الأوامر الحساسة', askConfirmD:'يعرض الأمر الفعلي وينتظر موافقتك (إيقاف إجباري، تطبيق، استعادة).',
   activity:'النشاط', activityHint:'كل شي شغّلته هالصفحة، مع الأمر الفعلي ونتيجته.', noActivity:'ماكو شي لحد الآن.',
-  running:'جاري…', willRun:'راح يشغّل:', run:'شغّل', cancel:'إلغاء', ok:'نجح', failed:'فشل', exit:'رمز الخروج', took:'استغرق',
+  running:'جاري…', copy:'نسخ', copied:'اننسخ', willRun:'راح يشغّل:', run:'شغّل', cancel:'إلغاء', ok:'نجح', failed:'فشل', exit:'رمز الخروج', took:'استغرق',
   keep:'حماية', restrict:'تقييد', keepOn:'✓ محمي', restrictOn:'✓ مقيّد', search:'بحث عن تطبيق', loading:'جاري التحميل...', noApps:'ماكو تطبيقات.', noData:'ماكو بيانات بعد.',
   fAll:'الكل', fRestricted:'المقيّدة', fKept:'المحمية', fSuggested:'المقترحة', fAuto:'حماية تلقائية',
   tagAuto:'محمي تلقائياً', tagCommunity:'محمي (مجتمعي)', tagSuggest:'مقترح تقييده',
@@ -767,11 +772,18 @@ $('saveRules').onclick = async () => {
   const txt = $('rules').value.replace(/\r/g, '') + '\n';
   await run(t('saveRules'), `echo '${b64(txt)}' | base64 -d > ${DIR}/rules.txt`, { shown: `write ${DIR}/rules.txt\n` + txt, btn: $('saveRules') });
 };
-$('detect').onclick = async () => { const r = await run(t('detect'), `sh ${MOD}/smart.sh detect`, { quiet: true, btn: $('detect') }); const o = $('detectOut'); o.hidden = false; o.textContent = r ? r.out || '-' : ''; };
+$('detect').onclick = async () => { const r = await run(t('detect'), `sh ${MOD}/smart.sh detect`, { quiet: true, btn: $('detect') }); const o = $('detectOut'); o.hidden = false; $('copyDetect').hidden = false; o.textContent = r ? r.out || '-' : ''; };
 function loadSmart() { return loadDict().then(() => Promise.all([loadNights(), loadCauses(), loadUpdates(), loadKnown(), loadRules(), loadTimeouts()])); }
 
 // ================= tools =================
-function show(text) { const o = $('out'); o.hidden = false; o.textContent = text; }
+function show(text) { const o = $('out'); o.hidden = false; o.textContent = text; $('copyOut').hidden = false; }
+function copyText(txt) {
+  const fb = () => { try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(t('copied')); } catch (e) { toast(t('failed')); } };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(() => toast(t('copied')), fb); return; } } catch (e) {}
+  fb();
+}
+$('copyOut').onclick = () => copyText($('out').textContent);
+$('copyDetect').onclick = () => copyText($('detectOut').textContent);
 $('saveBtn').onclick = () => save(false, $('saveBtn'));
 $('apply').onclick = async () => {
   await save(true);
