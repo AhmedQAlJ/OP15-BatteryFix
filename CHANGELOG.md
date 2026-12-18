@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.1
+- Much faster report, health check, drain list and watchdog: package names are looked up with one `pm list packages -U` call (cached 10 min) instead of one `pm` call per app (each took ~0.5 s; a report made 30+ of them)
+- Report: battery-stats summary reads only the top of the dump; Bluetooth scan skipped
+- Settings page: your commands (Save, Report, Apply...) no longer wait behind the page's background loading; loading runs 2 at a time, config first
+- Busy bar at the top while anything runs; the pressed button shows "Running…" and is disabled; the Activity log shows running commands and duration in seconds
+
 ## v4.0 - smart features
 - Wake-up translator: kernel wake-up sources (IPA_WS, qrtr, timerfd...) explained in plain English/Arabic from a community dictionary (`module/data/wakeups.txt`); new Home card "Why it wakes up"
 - Morning report: after every night with the screen off 3 h+ (not charging), a notification with %/h, wake-up count, main cause and top app; Home card "Last night" with the last 7 nights

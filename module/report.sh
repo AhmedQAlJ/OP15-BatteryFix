@@ -30,14 +30,14 @@ CFGDIR=/data/adb/op15_battery_fix
   echo
   echo "=== nights (start,end,from%,to%,%/h,wakeups,top source,top app,mAh,tune) ==="; tail -n 10 $CFGDIR/nights.csv 2>/dev/null
   echo
-  echo "=== rules / context ==="; sh $MODDIR/smart.sh detect | grep -v '^bt='
+  echo "=== rules / context ==="; sh $MODDIR/smart.sh detect quick
   echo
   echo "=== auto-tune ==="; sh $MODDIR/smart.sh tune
   echo
   echo "=== app updates seen ==="; tail -n 10 $CFGDIR/updates.log 2>/dev/null
   echo
   echo "=== batterystats summary ==="
-  dumpsys batterystats 2>/dev/null | grep -E 'Discharge amount|Screen off discharge|Screen on discharge|Mobile radio active time|Wifi on|Bluetooth on|Signal scanning time|Total run time|Time on battery' | head -14
+  dumpsys batterystats 2>/dev/null | head -300 | grep -E 'Discharge amount|Screen off discharge|Screen on discharge|Mobile radio active time|Wifi on|Bluetooth on|Signal scanning time|Total run time|Time on battery' | head -14
   echo
   echo "=== partial wakelocks ==="; dumpsys power 2>/dev/null | grep PARTIAL_WAKE_LOCK | cut -c1-220 | head -30
   echo

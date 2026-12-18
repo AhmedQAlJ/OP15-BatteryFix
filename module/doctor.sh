@@ -33,9 +33,10 @@ info "cached_apps_freezer: $(sget global cached_apps_freezer)"
 dumpsys deviceidle 2>/dev/null | grep -m2 -E 'mDeepEnabled|mLightEnabled' | tr -d '\n' | sed 's/^ */[ -- ] /'; echo
 echo
 
+ALLP=$(pm list packages 2>/dev/null); DISP=$(pm list packages -d 2>/dev/null)
 for p in com.oplus.statistics.rom com.coloros.activation com.oplus.logkit com.oplus.dmp com.oplus.crashbox; do
-  if pm path $p >/dev/null 2>&1; then
-    pm list packages -d 2>/dev/null | grep -qx "package:$p" && ok "$p disabled" || bad "$p still enabled (ROM may protect it)"
+  if echo "$ALLP" | grep -qx "package:$p"; then
+    echo "$DISP" | grep -qx "package:$p" && ok "$p disabled" || bad "$p still enabled (ROM may protect it)"
   fi
 done
 echo

@@ -76,6 +76,11 @@
   .app.kp { border-inline-start:4px solid var(--ok); padding-inline-start:8px; }
   #toast { position:fixed; bottom:140px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:40; max-width:90vw; text-align:center; }
   #toast.on { opacity:1; }
+  #busy { position:fixed; top:0; inset-inline:0; height:3px; z-index:50; background:linear-gradient(90deg,transparent,var(--acc),transparent); background-size:50% 100%; background-repeat:no-repeat; animation:bz 1s linear infinite; }
+  #busy[hidden] { display:none; }
+  @keyframes bz { from { background-position:-50% 0; } to { background-position:150% 0; } }
+  button:disabled { opacity:.55; }
+  .badge.run { background:var(--accbg); color:var(--acc); }
   .big { font-size:30px; font-weight:700; line-height:1.1; }
   .good { color:var(--ok); } .mid { color:var(--warn); } .high { color:var(--bad); }
   .bars { display:flex; align-items:flex-end; gap:6px; height:54px; margin-top:10px; }
@@ -201,6 +206,7 @@
 <div id="sheet" hidden></div>
 <div id="dlg" hidden></div>
 <div id="toast"></div>
+<div id="busy" hidden></div>
 
 <script>
 const DIR = '/data/adb/op15_battery_fix';
@@ -225,7 +231,7 @@ const T = {
   apply:'Save & apply now', report:'Drain report', log:'Show log', doctor:'Health check', mkreport:'Create report file', backup:'Backup settings', restore:'Restore settings',
   askConfirm:'Ask before running risky commands', askConfirmD:'Shows the exact command and waits for your OK (force stop, apply, restore).',
   activity:'Activity', activityHint:'Everything this page ran, with the exact command and its result.', noActivity:'Nothing yet.',
-  willRun:'This will run:', run:'Run', cancel:'Cancel', ok:'OK', failed:'Failed', exit:'exit code', took:'took',
+  running:'Running…', willRun:'This will run:', run:'Run', cancel:'Cancel', ok:'OK', failed:'Failed', exit:'exit code', took:'took',
   keep:'Keep', restrict:'Restrict', keepOn:'✓ Kept', restrictOn:'✓ Restricted', search:'Search apps', loading:'Loading...', noApps:'No apps found.', noData:'No data yet.',
   fAll:'All', fRestricted:'Restricted', fKept:'Kept', fSuggested:'Suggested', fAuto:'Auto-protected',
   tagAuto:'auto-protected', tagCommunity:'protected (community)', tagSuggest:'suggested',
@@ -270,7 +276,7 @@ const T = {
   apply:'حفظ وتطبيق الآن', report:'تقرير الاستنزاف', log:'عرض السجل', doctor:'فحص الصحة', mkreport:'إنشاء ملف تقرير', backup:'نسخ احتياطي', restore:'استعادة الإعدادات',
   askConfirm:'اسألني قبل تشغيل الأوامر الحساسة', askConfirmD:'يعرض الأمر الفعلي وينتظر موافقتك (إيقاف إجباري، تطبيق، استعادة).',
   activity:'النشاط', activityHint:'كل شي شغّلته هالصفحة، مع الأمر الفعلي ونتيجته.', noActivity:'ماكو شي لحد الآن.',
-  willRun:'راح يشغّل:', run:'شغّل', cancel:'إلغاء', ok:'نجح', failed:'فشل', exit:'رمز الخروج', took:'استغرق',
+  running:'جاري…', willRun:'راح يشغّل:', run:'شغّل', cancel:'إلغاء', ok:'نجح', failed:'فشل', exit:'رمز الخروج', took:'استغرق',
   keep:'حماية', restrict:'تقييد', keepOn:'✓ محمي', restrictOn:'✓ مقيّد', search:'بحث عن تطبيق', loading:'جاري التحميل...', noApps:'ماكو تطبيقات.', noData:'ماكو بيانات بعد.',
   fAll:'الكل', fRestricted:'المقيّدة', fKept:'المحمية', fSuggested:'المقترحة', fAuto:'حماية تلقائية',
   tagAuto:'محمي تلقائياً', tagCommunity:'محمي (مجتمعي)', tagSuggest:'مقترح تقييده',
@@ -343,13 +349,22 @@ let cfg = {};
 const ctl = {};   // key -> { get(), set(v) }
 
 // ================= shell + transparent runner =================
-function sh(cmd) {
+// Commands the user starts (run) go straight through. Page loading goes through a small queue
+// (2 at a time) so a Save or Report never waits behind a pile of background reads.
+let inflight = 0;
+const busy = d => { inflight += d; $('busy').hidden = inflight <= 0; };
+function shRaw(cmd) {
+  busy(1);
   return new Promise(resolve => {
     const cb = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-    window[cb] = (code, out, err) => { delete window[cb]; resolve({ code, out: out || '', err: err || '' }); };
-    try { ksu.exec(cmd, '{}', cb); } catch (e) { delete window[cb]; resolve({ code: -1, out: '', err: 'Open this page from KernelSU: ' + e }); }
+    const done = r => { busy(-1); resolve(r); };
+    window[cb] = (code, out, err) => { delete window[cb]; done({ code, out: out || '', err: err || '' }); };
+    try { ksu.exec(cmd, '{}', cb); } catch (e) { delete window[cb]; done({ code: -1, out: '', err: 'Open this page from KernelSU: ' + e }); }
   });
 }
+const bgQ = []; let bgN = 0;
+function pump() { while (bgN < 2 && bgQ.length) { const [c, r] = bgQ.shift(); bgN++; shRaw(c).then(x => { bgN--; r(x); pump(); }); } }
+function sh(cmd) { return new Promise(r => { bgQ.push([cmd, r]); pump(); }); }
 const toast = m => { const e = $('toast'); e.textContent = m; e.className = 'on'; setTimeout(() => e.className = '', 2400); };
 const activity = [];
 function confirmDialog(label, shown, msg, okText) {
@@ -367,13 +382,16 @@ function confirmDialog(label, shown, msg, okText) {
 async function run(label, cmd, opts = {}) {
   const shown = opts.shown || cmd;
   if (opts.danger && lsGet('confirm', '1') === '1') { if (!(await confirmDialog(label, shown))) return null; }
+  const btn = opts.btn, old = btn && btn.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = t('running'); }
+  const e = { time: new Date(), label, shown, pending: true, out: '', ms: 0, ok: true };
+  activity.unshift(e); if (activity.length > 40) activity.pop(); renderActivity();
   const t0 = Date.now();
-  const r = await sh(cmd);
-  const ok = r.code === 0 || r.code === undefined || r.code === null;
-  activity.unshift({ time: new Date(), label, shown, code: r.code, out: (r.out + (r.err ? '\n' + r.err : '')).trim().slice(0, 800), ms: Date.now() - t0, ok });
-  if (activity.length > 40) activity.pop();
+  const r = await shRaw(cmd);
+  Object.assign(e, { pending: false, code: r.code, out: (r.out + (r.err ? '\n' + r.err : '')).trim().slice(0, 800), ms: Date.now() - t0, ok: r.code === 0 || r.code === undefined || r.code === null });
   renderActivity();
-  if (!opts.quiet) toast(`${label}: ${ok ? t('ok') : t('failed') + ' (' + r.code + ')'}`);
+  if (btn) { btn.disabled = false; btn.textContent = old; }
+  if (!opts.quiet) toast(`${label}: ${e.ok ? t('ok') : t('failed') + ' (' + r.code + ')'}`);
   return r;
 }
 function renderActivity() {
@@ -383,10 +401,10 @@ function renderActivity() {
     const w = document.createElement('div'); w.className = 'log';
     const h = document.createElement('div'); h.className = 'h';
     const l = document.createElement('span'); l.textContent = a.label;
-    const b = document.createElement('span'); b.className = 'badge ' + (a.ok ? 'ok' : 'bad'); b.textContent = a.ok ? t('ok') : `${t('failed')} (${t('exit')} ${a.code})`;
+    const b = document.createElement('span'); b.className = 'badge ' + (a.pending ? 'run' : a.ok ? 'ok' : 'bad'); b.textContent = a.pending ? t('running') : a.ok ? t('ok') : `${t('failed')} (${t('exit')} ${a.code})`;
     h.append(l, b);
     const meta = document.createElement('div'); meta.className = 'mut';
-    meta.textContent = `${a.time.toTimeString().slice(0, 8)} · ${t('took')} ${a.ms} ms`;
+    meta.textContent = a.pending ? a.time.toTimeString().slice(0, 8) : `${a.time.toTimeString().slice(0, 8)} · ${t('took')} ${(a.ms / 1000).toFixed(1)} s`;
     const c = document.createElement('pre'); c.className = 'cmd'; c.textContent = '$ ' + a.shown;
     w.append(h, meta, c);
     if (a.out) { const o = document.createElement('pre'); o.textContent = a.out; w.append(o); }
@@ -466,12 +484,12 @@ async function load() {
   $('apps').value = (await sh(`cat ${DIR}/apps.txt`)).out;
   syncSets(); setBase();
 }
-async function save(quiet) {
+async function save(quiet, btn) {
   KEYS.forEach(k => { cfg[k] = ctl[k].get(); });
   const files = [['config.conf', confText()], ['whitelist.txt', $('whitelist').value + '\n'], ['apps.txt', $('apps').value + '\n']];
   const cmd = files.map(([n, txt]) => `echo '${b64(txt)}' | base64 -d > ${DIR}/${n}`).join(' && ');
   const shown = files.map(([n, txt]) => `write ${DIR}/${n}   # ${txt.length} bytes`).join('\n');
-  const r = await run(t('save'), cmd, { shown, quiet: true });
+  const r = await run(t('save'), cmd, { shown, quiet: true, btn });
   if (r && r.code === 0) { setBase(); if (!quiet) toast(t('saved')); }
   else toast(t('failed'));
   return r;
@@ -747,25 +765,25 @@ async function loadRules() {
 }
 $('saveRules').onclick = async () => {
   const txt = $('rules').value.replace(/\r/g, '') + '\n';
-  await run(t('saveRules'), `echo '${b64(txt)}' | base64 -d > ${DIR}/rules.txt`, { shown: `write ${DIR}/rules.txt\n` + txt });
+  await run(t('saveRules'), `echo '${b64(txt)}' | base64 -d > ${DIR}/rules.txt`, { shown: `write ${DIR}/rules.txt\n` + txt, btn: $('saveRules') });
 };
-$('detect').onclick = async () => { const r = await run(t('detect'), `sh ${MOD}/smart.sh detect`, { quiet: true }); const o = $('detectOut'); o.hidden = false; o.textContent = r ? r.out || '-' : ''; };
+$('detect').onclick = async () => { const r = await run(t('detect'), `sh ${MOD}/smart.sh detect`, { quiet: true, btn: $('detect') }); const o = $('detectOut'); o.hidden = false; o.textContent = r ? r.out || '-' : ''; };
 function loadSmart() { return loadDict().then(() => Promise.all([loadNights(), loadCauses(), loadUpdates(), loadKnown(), loadRules(), loadTimeouts()])); }
 
 // ================= tools =================
 function show(text) { const o = $('out'); o.hidden = false; o.textContent = text; }
-$('saveBtn').onclick = () => save();
+$('saveBtn').onclick = () => save(false, $('saveBtn'));
 $('apply').onclick = async () => {
   await save(true);
-  const r = await run(t('apply'), `sh ${MOD}/apply.sh full`, { danger: true,
+  const r = await run(t('apply'), `sh ${MOD}/apply.sh full`, { danger: true, btn: $('apply'),
     shown: `sh ${MOD}/apply.sh full\n# runs, among others:\nsettings put global wifi_scan_always_enabled 0\nsettings put global ble_scan_always_enabled 0\nsettings put global app_standby_enabled 1\nsettings put global device_idle_constants ...\npm disable ... (GMS / ColorOS telemetry)\nam set-standby-bucket <pkg> rare|restricted  (3rd-party apps)` });
   if (r) loadStatus();
 };
-$('report').onclick = async () => { show(t('loading')); const r = await run(t('report'), `sh ${MOD}/action.sh`, { quiet: true }); show(r ? r.out : ''); };
+$('report').onclick = async () => { show(t('loading')); const r = await run(t('report'), `sh ${MOD}/action.sh`, { quiet: true, btn: $('report') }); show(r ? r.out : ''); };
 $('log').onclick = async () => { const r = await run(t('log'), 'tail -n 40 /data/local/tmp/op15_battery_fix.log', { quiet: true }); show((r && r.out) || '(empty)'); };
-$('doctor').onclick = async () => { show(t('loading')); const r = await run(t('doctor'), `sh ${MOD}/doctor.sh`, { quiet: true }); show(r ? r.out : ''); };
-$('mkreport').onclick = async () => { const r = await run(t('mkreport'), `sh ${MOD}/report.sh`); if (r) toast(r.out.trim()); };
-$('backup').onclick = async () => { await save(true); await run(t('backup'), `sh ${MOD}/backup.sh`); };
+$('doctor').onclick = async () => { show(t('loading')); const r = await run(t('doctor'), `sh ${MOD}/doctor.sh`, { quiet: true, btn: $('doctor') }); show(r ? r.out : ''); };
+$('mkreport').onclick = async () => { const r = await run(t('mkreport'), `sh ${MOD}/report.sh`, { btn: $('mkreport') }); if (r) toast(r.out.trim()); };
+$('backup').onclick = async () => { await save(true); await run(t('backup'), `sh ${MOD}/backup.sh`, { btn: $('backup') }); };
 $('restore').onclick = async () => {
   const r = await run(t('restore'), `sh ${MOD}/restore.sh`, { danger: true, shown: `sh ${MOD}/restore.sh\n# tar xzf /sdcard/Download/op15_settings.tar.gz  (overwrites config.conf, whitelist.txt, apps.txt)` });
   if (r) { await load(); renderApps(); }
@@ -806,7 +824,7 @@ $('langBtn').onclick = () => {
 };
 
 applyLang();
-load().then(() => { markDirty(); loadStatus(); loadSmart(); drawHistory(); renderAlerts(); loadApps().then(loadDrain); });
+load().then(async () => { markDirty(); await loadStatus(); await Promise.all([loadSmart(), drawHistory(), renderAlerts()]); await loadApps(); loadDrain(); });
 </script>
 </body>
 </html>

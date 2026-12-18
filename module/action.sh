@@ -7,8 +7,9 @@ echo "=== Top apps by estimated power use (mAh | package) ==="
 sh $MODDIR/drain.sh | head -10 | tr '|' ' '
 echo
 echo "=== Active job wakelocks (minutes | package | held) ==="
+sh $MODDIR/uidmap.sh > /data/local/tmp/op15_uidmap.act
 sh $MODDIR/wakelocks.sh | head -8 | while IFS='|' read -r mins uid tok; do
-  pkg=$(pm list packages --uid "$uid" 2>/dev/null | head -1 | sed 's/package://;s/ .*//')
+  pkg=$(awk -v u="$uid" '$1==u {print $2; exit}' /data/local/tmp/op15_uidmap.act)
   echo "$mins min | ${pkg:-uid:$uid} | $tok"
 done
 echo

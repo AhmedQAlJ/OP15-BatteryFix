@@ -153,10 +153,11 @@ night() {
 watchdog() {
   [ "$WATCHDOG" = "1" ] || return 0
   [ -f $PROT ] || build_protected
+  sh $MODDIR/uidmap.sh > /data/local/tmp/op15_uidmap.ap
   sh $MODDIR/wakelocks.sh | while IFS='|' read -r mins uid tok; do
     [ "$uid" -ge 10000 ] 2>/dev/null || continue
     [ "$mins" -ge "${WATCHDOG_MIN:-15}" ] 2>/dev/null || continue
-    pm list packages --uid "$uid" 2>/dev/null | sed 's/package://;s/ .*//'
+    awk -v u="$uid" '$1==u {print $2}' /data/local/tmp/op15_uidmap.ap
   done | sort -u | while read -r pkg; do
     [ -n "$pkg" ] || continue
     grep -qx "$pkg" $PROT && { log "watchdog: $pkg holds wakelock but is protected"; continue; }
@@ -211,10 +212,11 @@ alert_check() {
   el=$(( now - $(cat $TS) ))
   [ "$el" -ge 1800 ] || return 0
   snap > $SN.new
+  sh $MODDIR/uidmap.sh > /data/local/tmp/op15_uidmap.ap
   awk -v el="$el" -v thr="${ALERT_MAH:-20}" 'NR==FNR{o[$1]=$2;next} {d=$2-o[$1]; if (d>0.2) printf "%s %.1f %.1f\n",$1,d,d*3600/el}' $SN $SN.new | \
     sort -k2 -rn | head -5 | while read -r uid d r; do
       [ "$uid" -ge 10000 ] 2>/dev/null || continue
-      pkg=$(pm list packages --uid "$uid" 2>/dev/null | head -1 | sed 's/package://;s/ .*//')
+      pkg=$(awk -v u="$uid" '$1==u {print $2; exit}' /data/local/tmp/op15_uidmap.ap)
       [ -n "$pkg" ] || continue
       echo "$now,$pkg,$d" >> $CFGDIR/appdrain.csv
       if awk -v r="$r" -v t="${ALERT_MAH:-20}" 'BEGIN{exit !(r>=t)}'; then

@@ -25,7 +25,7 @@ notify() {
 screen_on() { dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake'; }
 charging() { case "$(cat $SYS/power_supply/battery/status 2>/dev/null)" in Charging|Full) return 0;; esac; return 1; }
 level() { cat $SYS/power_supply/battery/capacity 2>/dev/null; }
-pkg_of() { if [ "$1" -ge 10000 ] 2>/dev/null; then pm list packages --uid "$1" 2>/dev/null | head -1 | sed 's/package://;s/ .*//'; else echo "system($1)"; fi; }
+pkg_of() { if [ "$1" -ge 10000 ] 2>/dev/null; then awk -v u="$1" '$1==u {print $2; exit}' $TMP/op15_uidmap.sm; else echo "system($1)"; fi; }
 
 # "count name" for every kernel wake-up source
 wake_snap() { for d in $SYS/wakeup/wakeup*; do n=$(cat $d/name 2>/dev/null); [ -n "$n" ] && echo "$(cat $d/wakeup_count 2>/dev/null || echo 0) $n"; done; }
@@ -78,7 +78,7 @@ sess_end() {
     top=$(head -1 $S.wd | explain)
     tname=$(echo "$top" | cut -d'|' -f2 | tr ',' ' '); ten=$(echo "$top" | cut -d'|' -f3); tar=$(echo "$top" | cut -d'|' -f4)
     awk 'NR==FNR{o[$1]=$2; next} {d=$2-o[$1]; if (d>0.1) printf "%s %.2f\n", $1, d}' $S.app $S.app2 | sort -k2 -rn | head -15 > $S.ad
-    tapp=""; tmah=0
+    tapp=""; tmah=0; sh $MODDIR/uidmap.sh > $TMP/op15_uidmap.sm
     while read -r uid d; do
       p=$(pkg_of "$uid"); [ -n "$p" ] || continue
       echo "$now,$p,$d" >> $CFGDIR/nightapp.csv
@@ -249,7 +249,7 @@ case $MODE in
     [ -f $TMP/op15_night_active ] && echo "night=1" || echo "night=0"
     echo "rule=$(sed -n 's/^# rule: //p' $TMP/op15_ctx.conf 2>/dev/null)"
     [ -f $TMP/op15_dataoff ] && echo "dataoff=1"
-    cur_bt | sed 's/^/bt=/'
+    [ "$2" = "quick" ] || cur_bt | sed 's/^/bt=/'
     ;;
   known) known;;
   nights) tail -n "${2:-14}" $CFGDIR/nights.csv 2>/dev/null;;
