@@ -23,7 +23,8 @@ notify() {
     su -lp 2000 -c "cmd notification post -t '$1' '$2' '$3'" >/dev/null 2>&1
 }
 screen_on() { dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake'; }
-charging() { case "$(cat $SYS/power_supply/battery/status 2>/dev/null)" in Charging|Full) return 0;; esac; return 1; }
+# plugged in = anything but "Discharging" ("Not charging" is a plugged-in phone held at a charge limit)
+charging() { [ "$(cat $SYS/power_supply/battery/status 2>/dev/null)" = "Discharging" ] && return 1; return 0; }
 level() { cat $SYS/power_supply/battery/capacity 2>/dev/null; }
 pkg_of() { if [ "$1" -ge 10000 ] 2>/dev/null; then awk -v u="$1" '$1==u {print $2; exit}' $TMP/op15_uidmap.sm; else echo "system($1)"; fi; }
 

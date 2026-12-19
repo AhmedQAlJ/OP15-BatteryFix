@@ -48,3 +48,5 @@ rpmb|Secure storage access|الوصول للتخزين الآمن
 scan_wake_lock|Wi-Fi scanning|بحث الواي فاي عن شبكات
 hal_bluetooth|Bluetooth|البلوتوث
 pmic_pwrkey|Power button|زر التشغيل
+mgmt_txrx|Wi-Fi management traffic|حركة إدارة الواي فاي
+gauge|Battery fuel gauge chip|شريحة قياس البطارية

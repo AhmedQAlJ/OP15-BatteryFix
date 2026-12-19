@@ -71,7 +71,15 @@ full_setup() {
   if [ "$FREEZER" = "1" ]; then
     sput global cached_apps_freezer enabled
     device_config put activity_manager_native_boot use_freezer true 2>/dev/null
+  else
+    # undo an earlier "on" so that turning the option off really switches it off
+    sdel global cached_apps_freezer
+    device_config delete activity_manager_native_boot use_freezer >/dev/null 2>&1
   fi
+  # repair: an older version could restrict Play Store / Google services
+  for sp in com.android.vending com.google.android.gms com.google.android.gsf; do
+    cmd appops set "$sp" RUN_ANY_IN_BACKGROUND default >/dev/null 2>&1
+  done
 
   if [ "$GMS_CLEANUP" = "1" ]; then
     G=com.google.android.gms
@@ -160,6 +168,7 @@ watchdog() {
     awk -v u="$uid" '$1==u {print $2}' /data/local/tmp/op15_uidmap.ap
   done | sort -u | while read -r pkg; do
     [ -n "$pkg" ] || continue
+    pm list packages -3 2>/dev/null | grep -qx "package:$pkg" || continue   # never touch system / Play Store / Google services
     grep -qx "$pkg" $PROT && { log "watchdog: $pkg holds wakelock but is protected"; continue; }
     cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND ignore
     am set-standby-bucket "$pkg" restricted
@@ -177,7 +186,7 @@ force_doze() {
     [ -f $ST ] && { cmd deviceidle unforce >/dev/null 2>&1; rm -f $ST; }
     return 0
   fi
-  case "$(cat /sys/class/power_supply/battery/status 2>/dev/null)" in Charging|Full) return 0;; esac
+  case "$(cat /sys/class/power_supply/battery/status 2>/dev/null)" in Charging|Full|Not*) return 0;; esac
   n=$(cat $ST 2>/dev/null || echo 0); n=$((n + 1)); echo $n > $ST
   if [ $((n * 5)) -ge "${FORCE_DOZE_DELAY:-10}" ]; then
     cmd deviceidle force-idle >/dev/null 2>&1 && log "forced deep doze (screen off ${FORCE_DOZE_DELAY:-10}+ min)"

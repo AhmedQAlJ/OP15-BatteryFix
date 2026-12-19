@@ -1,6 +1,9 @@
 # Community "never limit" list - shipped with the module and updated with every release.
 # Messengers, calls, mail, authenticators, alarms. Your personal list is separate (whitelist.txt).
 # To suggest an app, open an issue or PR on GitHub (one package name per line, lowercase).
+com.android.vending
+com.google.android.gms
+com.google.android.gsf
 com.whatsapp
 com.whatsapp.w4b
 org.telegram.messenger

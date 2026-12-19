@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.6
+- Fix: a phone plugged in but held at a charge limit ("Not charging") was measured as a night on battery and produced a false 0.00 %/h morning report. Now only "Discharging" counts as battery use (morning report, history estimate, force Doze)
+- Fix: the wakelock watchdog could stop and restrict system apps such as Google Play Store. It now only acts on third-party apps; Play Store and Google services are on the protected list, and an earlier restriction on them is undone at the next apply
+- Fix: turning the cached-app freezer option off now really switches it off again
+- Wake-up dictionary: mgmt_txrx, gauge
+
 ## v4.5
 - Fix: selecting text no longer selects the whole page; only the output boxes, text areas and search field are selectable. Copy buttons added to the report and detect outputs
 - Beta notice in the README and module description (tested on OnePlus 15 only)
