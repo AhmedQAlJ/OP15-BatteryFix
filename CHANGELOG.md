@@ -1,5 +1,8 @@
 # Changelog
 
+## v4.8
+- Wake-up dictionary: `qcom_rx_wakelock` is described as network packets (usually Wi-Fi driver), not the modem
+
 ## v4.7
 - Each night now also records how much of the screen-off time the CPU was awake, and the Wi-Fi and mobile-data bytes moved while the screen was off. Shown on the Home "Last night" card, in the morning notification and in the report. Purpose: tell whether the drain is the network, and which one
 - Report: aggregated kernel and partial wake locks (since unplug) and network byte counters

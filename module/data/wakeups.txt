@@ -40,7 +40,7 @@ adsp|Audio / sensor DSP|المعالج الصوتي / الحساسات
 ^event[0-9]|Input device events|أحداث جهاز إدخال
 netlink|Network events|أحداث الشبكة
 eventpoll|System event polling|انتظار أحداث النظام
-qcom_rx_wakelock|Network data being received (likely the data/modem path; wake-up cause not verified)|بيانات شبكة داخلة للجهاز (غالباً مسار الموبايل/المودم؛ السبب مو مؤكد)
+qcom_rx_wakelock|Network packets received (usually the Wi-Fi driver; not verified)|حزم شبكة داخلة للجهاز (غالباً درايفر الواي فاي؛ مو مؤكد)
 userspace-abort|Sleep cancelled because an app or service was still busy|النوم انلغى لأن تطبيق أو خدمة چانت مشغولة
 fastrpc|Calls to the DSP (camera, sensors, AI)|طلبات للمعالج المساعد DSP (كاميرا، حساسات، ذكاء)
 sscrpcd|Sensor processor (motion, step counter)|معالج الحساسات (حركة، عداد خطوات)
