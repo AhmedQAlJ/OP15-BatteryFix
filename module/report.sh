@@ -43,6 +43,20 @@ CFGDIR=/data/adb/op15_battery_fix
   echo "=== batterystats summary ==="
   dumpsys batterystats 2>/dev/null | grep -m 14 -E 'Discharge amount|Screen off discharge|Screen on discharge|Mobile radio active time|Wifi on|Bluetooth on|Signal scanning time|Total run time|Time on battery'
   echo
+  echo "=== KernelSU modules (name | version | state | boot scripts | running processes) ==="
+  for m in /data/adb/modules/*/; do
+    [ -f "$m/module.prop" ] || continue
+    id=${m%/}; id=${id##*/}
+    nm=$(sed -n 's/^name=//p' "$m/module.prop" | head -1); vr=$(sed -n 's/^version=//p' "$m/module.prop" | head -1)
+    st=on; [ -f "$m/disable" ] && st=DISABLED; [ -f "$m/remove" ] && st=REMOVING
+    sc=""; for f in post-fs-data.sh service.sh boot-completed.sh; do [ -f "$m/$f" ] && sc="$sc $f"; done
+    pr=$(ps -A -o PID,ARGS 2>/dev/null | grep "modules/$id/" | grep -v grep | wc -l)
+    echo "$id | $nm | $vr | $st |${sc:- none} | procs=$pr"
+  done
+  echo
+  echo "=== processes started from /data/adb (name, cpu time) ==="
+  ps -A -o PID,TIME,ARGS 2>/dev/null | grep -e '/data/adb/' -e '/data/local/tmp/' | grep -v -e grep -e 'ps -A' | cut -c1-140 | head -25
+  echo
   echo "=== batterystats: kernel + partial wake locks (since unplug) ==="
   dumpsys batterystats 2>/dev/null | awk '/All kernel wake locks:/ || /All partial wake locks:/ {f=1} f {print; n++} /^$/ {f=0} n>70 {exit}' | cut -c1-160
   echo

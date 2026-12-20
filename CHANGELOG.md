@@ -1,5 +1,8 @@
 # Changelog
 
+## v4.9
+- Report: lists every installed KernelSU module with state, boot scripts and running processes, plus processes started from /data/adb
+
 ## v4.8
 - Wake-up dictionary: `qcom_rx_wakelock` is described as network packets (usually Wi-Fi driver), not the modem
 
