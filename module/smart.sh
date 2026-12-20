@@ -39,6 +39,28 @@ explain() {
     gsub(/\|/, "/", nm); print c "|" nm "|" e "|" r }'
 }
 
+# bytes since boot: "wifi cellular" (rx+tx)
+net_bytes() {
+  w=0; c=0
+  for d in $SYS/net/*; do
+    n=${d##*/}; k=""
+    case $n in wlan*) k=w;; rmnet_data*|ccmni*|v4-rmnet*) k=c;; esac
+    [ -n "$k" ] || continue
+    b=$(( $(cat $d/statistics/rx_bytes 2>/dev/null || echo 0) + $(cat $d/statistics/tx_bytes 2>/dev/null || echo 0) ))
+    if [ $k = w ]; then w=$((w + b)); else c=$((c + b)); fi
+  done
+  echo "$w $c"
+}
+# "3h 49m 59s 596ms" -> seconds
+dur() { echo "$1" | awk '{ s=0; for (i=1;i<=NF;i++) { if ($i ~ /^[0-9]+d$/) s+=$i*86400; else if ($i ~ /^[0-9]+h$/) s+=$i*3600; else if ($i ~ /^[0-9]+m$/) s+=$i*60; else if ($i ~ /^[0-9]+s$/) s+=$i } print s+0 }'; }
+# "screen-off realtime seconds, screen-off uptime (CPU awake) seconds" since unplug
+bs_off() {
+  l=$(dumpsys batterystats 2>/dev/null | grep -m1 'Time on battery screen off')
+  [ -n "$l" ] || { echo "0 0"; return; }
+  r=$(echo "$l" | sed -n 's/.*off: \(.*\) ([0-9.]*%) realtime.*/\1/p'); u=$(echo "$l" | sed -n 's/.*realtime, \(.*\) ([0-9.]*%) uptime.*/\1/p')
+  echo "$(dur "$r") $(dur "$u")"
+}
+
 # ---------- auto-tune: try each knob off/on on alternate nights, keep the better one ----------
 tune_start() {
   knob=""
@@ -65,14 +87,18 @@ tune_end() {
 # ---------- screen-off sessions: morning report, per-night app drain ----------
 sess_start() {
   echo "$(date +%s) $(level)" > $S
-  wake_snap > $S.wk; app_snap > $S.app
+  wake_snap > $S.wk; app_snap > $S.app; net_bytes > $S.net; bs_off > $S.bs
   [ "$AUTOTUNE" = "1" ] && tune_start
 }
 sess_end() {
   read -r st sl < $S
   now=$(date +%s); dur=$((now - st)); el=$(level)
   if [ "$1" != "charging" ] && [ "$dur" -ge 10800 ] && [ -n "$sl" ] && [ -n "$el" ]; then
-    wake_snap > $S.wk2; app_snap > $S.app2
+    wake_snap > $S.wk2; app_snap > $S.app2; net_bytes > $S.net2; bs_off > $S.bs2
+    read -r w0 c0 < $S.net; read -r w1 c1 < $S.net2
+    wmb=$(( (w1 - w0) / 1048576 )); cmb=$(( (c1 - c0) / 1048576 )); [ "$wmb" -ge 0 ] || wmb=0; [ "$cmb" -ge 0 ] || cmb=0
+    read -r r0 u0 < $S.bs; read -r r1 u1 < $S.bs2
+    awake=$(awk -v dr=$((r1 - r0)) -v du=$((u1 - u0)) 'BEGIN { if (dr > 600 && du >= 0) printf "%.0f", du * 100 / dr; else print -1 }')
     rate=$(awk -v a="$sl" -v b="$el" -v d="$dur" 'BEGIN{printf "%.2f", (a-b)*3600/d}')
     awk 'NR==FNR { c=$1; sub(/^[^ ]+ /, ""); o[$0]=c; next } { c=$1; sub(/^[^ ]+ /, ""); d=c-o[$0]; if (d>0) print d, $0 }' $S.wk $S.wk2 | sort -rn > $S.wd
     wakes=$(awk '{s+=$1} END{print s+0}' $S.wd)
@@ -86,14 +112,14 @@ sess_end() {
       [ -z "$tapp" ] && { tapp=$p; tmah=$d; }
     done < $S.ad
     tag=""; [ -f $S.tune ] && tag=$(tr ' ' '=' < $S.tune)
-    echo "$st,$now,$sl,$el,$rate,$wakes,$tname,$tapp,$tmah,$tag" >> $CFGDIR/nights.csv
-    log "night: $((dur / 60))m $sl%->$el% ($rate %/h), $wakes wake-ups, top source $tname, top app $tapp"
+    echo "$st,$now,$sl,$el,$rate,$wakes,$tname,$tapp,$tmah,$tag,$awake,$wmb,$cmb" >> $CFGDIR/nights.csv
+    log "night: $((dur / 60))m $sl%->$el% ($rate %/h), $wakes wake-ups, awake $awake%, wifi ${wmb}MB, mobile ${cmb}MB, top source $tname, top app $tapp"
     if [ "$MORNING_REPORT" = "1" ]; then
       h=$(awk -v d="$dur" 'BEGIN{printf "%.1f", d/3600}')
       if [ $AR = 1 ]; then
-        notify "تقرير الليلة: $rate% بالساعة" op15_morning "خلال $h ساعة نزلت من $sl% الى $el%، والجهاز صحى $wakes مرة. السبب الأكبر: $tar ($tname). أكثر تطبيق: ${tapp:-ماكو} (${tmah} mAh)."
+        notify "تقرير الليلة: $rate% بالساعة" op15_morning "خلال $h ساعة نزلت من $sl% الى $el%، والجهاز صحى $wakes مرة (صاحي $awake% من الوقت، بيانات موبايل $cmb MB). السبب الأكبر: $tar ($tname). أكثر تطبيق: ${tapp:-ماكو} (${tmah} mAh)."
       else
-        notify "Last night: $rate %/h" op15_morning "In $h h: $sl% -> $el%, $wakes wake-ups. Main cause: $ten ($tname). Top app: ${tapp:-none} (${tmah} mAh)."
+        notify "Last night: $rate %/h" op15_morning "In $h h: $sl% -> $el%, $wakes wake-ups (CPU awake $awake%, mobile data $cmb MB). Main cause: $ten ($tname). Top app: ${tapp:-none} (${tmah} mAh)."
       fi
     fi
     tune_end "$rate"
@@ -102,7 +128,7 @@ sess_end() {
       [ "$(wc -l < $CFGDIR/$f 2>/dev/null || echo 0)" -gt 3000 ] && tail -n 2000 $CFGDIR/$f > $CFGDIR/$f.tmp && mv $CFGDIR/$f.tmp $CFGDIR/$f
     done
   fi
-  rm -f $S $S.wk $S.wk2 $S.app $S.app2 $S.wd $S.ad $S.tune $TC
+  rm -f $S $S.wk $S.wk2 $S.app $S.app2 $S.wd $S.ad $S.tune $S.net $S.net2 $S.bs $S.bs2 $TC
 }
 
 # ---------- update watch: app updated and now drains much more at night ----------
@@ -253,6 +279,7 @@ case $MODE in
     [ "$2" = "quick" ] || cur_bt | sed 's/^/bt=/'
     ;;
   known) known;;
+  net) net_bytes;;
   nights) tail -n "${2:-14}" $CFGDIR/nights.csv 2>/dev/null;;
   tune) echo "knobs=$KNOBS"; echo "done=$(cat $TD 2>/dev/null | tr '\n' ' ')"; tail -n 12 $TL 2>/dev/null;;
   share) share "$2";;

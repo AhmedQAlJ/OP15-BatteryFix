@@ -43,6 +43,11 @@ CFGDIR=/data/adb/op15_battery_fix
   echo "=== batterystats summary ==="
   dumpsys batterystats 2>/dev/null | grep -m 14 -E 'Discharge amount|Screen off discharge|Screen on discharge|Mobile radio active time|Wifi on|Bluetooth on|Signal scanning time|Total run time|Time on battery'
   echo
+  echo "=== batterystats: kernel + partial wake locks (since unplug) ==="
+  dumpsys batterystats 2>/dev/null | awk '/All kernel wake locks:/ || /All partial wake locks:/ {f=1} f {print; n++} /^$/ {f=0} n>70 {exit}' | cut -c1-160
+  echo
+  echo "=== network bytes since boot (wifi, mobile) ==="; sh $MODDIR/smart.sh net 2>/dev/null
+  echo
   echo "=== partial wakelocks ==="; dumpsys power 2>/dev/null | grep PARTIAL_WAKE_LOCK | cut -c1-220 | head -30
   echo
   echo "=== battery history (last 40) ==="; tail -n 40 $CFGDIR/history.csv 2>/dev/null

@@ -257,7 +257,7 @@ const T = {
   f_UPDATE_WATCH:'Watch app updates', d_UPDATE_WATCH:'Warns when an app drains much more at night after it updated',
   f_AUTOTUNE:'Auto-tune', d_AUTOTUNE:'Tries force Doze and night mode on alternate nights (2 nights each) and keeps whatever saves more',
   lastNight:'Last night', noNights:'No full night recorded yet. Leave the screen off for 3 h or more without charging.',
-  nightLine:'{h} h screen off: {a}% -> {b}% · {w} wake-ups', mainCause:'Main cause', topApp:'Top app', perHour:'%/h',
+  nightLine:'{h} h screen off: {a}% -> {b}% · {w} wake-ups', netLine:'CPU awake {a}% of the time · Wi-Fi {w} MB · mobile data {c} MB', mainCause:'Main cause', topApp:'Top app', perHour:'%/h',
   causes:'Why it wakes up', causesHint:'Kernel wake-up sources since boot, in plain words. Unknown ones: please report them on GitHub.', wakeups:'wake-ups',
   updates:'Updates that increased drain', updatesHint:'These apps drain much more at night since their last update.', updDrain:'drains more since update',
   known:'Known issues', knownHint:'Community reports about apps you have installed.',
@@ -302,7 +302,7 @@ const T = {
   f_UPDATE_WATCH:'مراقبة تحديثات التطبيقات', d_UPDATE_WATCH:'ينبهك إذا تطبيق صار يستهلك أكثر بالليل بعد ما تحدّث',
   f_AUTOTUNE:'الضبط التلقائي', d_AUTOTUNE:'يجرب Doze القسري والوضع الليلي بليالي متناوبة (ليلتين لكل حالة) ويحتفظ بالأوفر',
   lastNight:'الليلة الماضية', noNights:'ماكو ليلة كاملة مسجلة بعد. خلي الشاشة مطفية 3 ساعات أو أكثر بدون شحن.',
-  nightLine:'{h} ساعة شاشة مطفية: {a}% ← {b}% · صحى {w} مرة', mainCause:'السبب الأكبر', topApp:'أكثر تطبيق', perHour:'%/ساعة',
+  nightLine:'{h} ساعة شاشة مطفية: {a}% ← {b}% · صحى {w} مرة', netLine:'المعالج صاحي {a}% من الوقت · واي فاي {w} MB · بيانات موبايل {c} MB', mainCause:'السبب الأكبر', topApp:'أكثر تطبيق', perHour:'%/ساعة',
   causes:'ليش الجهاز يصحى', causesHint:'مصادر صحيان الكيرنل من آخر إقلاع، بكلام مفهوم. المجهولة بلّغ عنها بـ GitHub.', wakeups:'مرة صحيان',
   updates:'تحديثات زادت الاستنزاف', updatesHint:'هالتطبيقات صارت تستهلك أكثر بالليل من آخر تحديث.', updDrain:'يستهلك أكثر من بعد التحديث',
   known:'مشاكل معروفة', knownHint:'بلاغات المجتمع عن تطبيقات منصبة عندك.',
@@ -731,6 +731,7 @@ async function loadNights() {
   const c1 = document.createElement('span'); c1.textContent = t('mainCause'); const c2 = document.createElement('span'); c2.textContent = `${explainName(L[6])} (${L[6]})`; c2.style.textAlign = 'end';
   cause.append(c1, c2);
   box.append(big, line, cause);
+  if (L.length >= 13) { const nl = document.createElement('div'); nl.className = 'mut'; nl.textContent = t('netLine', { a: +L[10] >= 0 ? L[10] : '?', w: L[11], c: L[12] }); box.append(nl); }
   if (L[7] && VALID.test(L[7])) { await fillLabels([L[7]]); box.append(appRow(L[7], `${t('topApp')} · ${(+L[8]).toFixed(1)} mAh`)); }
   if (rows.length > 1) {
     const bars = document.createElement('div'); bars.className = 'bars'; const mx = Math.max(...rows.map(a => +a[4]), 0.1);

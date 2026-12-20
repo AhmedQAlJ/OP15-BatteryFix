@@ -1,5 +1,10 @@
 # Changelog
 
+## v4.7
+- Each night now also records how much of the screen-off time the CPU was awake, and the Wi-Fi and mobile-data bytes moved while the screen was off. Shown on the Home "Last night" card, in the morning notification and in the report. Purpose: tell whether the drain is the network, and which one
+- Report: aggregated kernel and partial wake locks (since unplug) and network byte counters
+- Wake-up dictionary: `qcom_rx_wakelock` text no longer claims it is the modem (not verified)
+
 ## v4.6
 - Fix: a phone plugged in but held at a charge limit ("Not charging") was measured as a night on battery and produced a false 0.00 %/h morning report. Now only "Discharging" counts as battery use (morning report, history estimate, force Doze)
 - Fix: the wakelock watchdog could stop and restrict system apps such as Google Play Store. It now only acts on third-party apps; Play Store and Google services are on the protected list, and an earlier restriction on them is undone at the next apply
